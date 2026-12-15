@@ -1,0 +1,11 @@
+name = "turhan-gelisim"
+main = "src/worker.js"
+compatibility_date = "2024-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[kv_namespaces]]
+binding = "DATA"
+id = "BURAYA_KV_ID_GELECEK"
