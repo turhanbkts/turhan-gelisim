@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mühendislik</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="bilgi">
+<main>
+  <h1>Mühendislik bilgisi</h1>
+  <p class="alt">Yılın her günü için ayrı bir bilgi var. Aynı tarih her yıl aynı bilgiyi getirir.</p>
+
+  <section class="panel">
+    <h2 id="bilgiBaslik">Bugünün bilgisi</h2>
+    <div class="bilgi" id="bilgiMetin"></div>
+    <div class="durum" id="bilgiNo"></div>
+    <div class="satir">
+      <button class="ikincil dar" id="onceki">Önceki gün</button>
+      <button class="ikincil dar" id="sonraki">Sonraki gün</button>
+      <button class="ikincil dar" id="rastgele">Rastgele</button>
+      <button class="dar" id="bugun">Bugüne dön</button>
+    </div>
+  </section>
+
+  <details style="margin-top: 20px">
+    <summary>Tüm bilgiler</summary>
+    <input id="ara" type="search" placeholder="Bilgilerde ara (örneğin rulman, entropi, Reynolds)" aria-label="Ara">
+    <div class="durum" id="aramaSonuc" style="margin-top: 8px"></div>
+    <div id="tumListe"></div>
+  </details>
+</main>
+
+<script src="/bilgiler.js"></script>
+<script src="/ortak.js"></script>
+<script>
+const N = BILGILER.length;
+const BUGUN = yilinGunu(new Date());
+let gosterilenGun = BUGUN;
+
+function gunYazisi(g) {
+  const d = new Date(new Date().getFullYear(), 0, g);
+  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+}
+
+function ciz() {
+  const i = bilgiIndeksi(gosterilenGun, N);
+  el('bilgiMetin').textContent = BILGILER[i];
+  el('bilgiNo').textContent = 'Bilgi ' + (i + 1) + ' / ' + N;
+  el('bilgiBaslik').textContent = gosterilenGun === BUGUN ? 'Bugünün bilgisi' : gunYazisi(gosterilenGun) + ' günü için bilgi';
+}
+
+el('onceki').addEventListener('click', function () {
+  gosterilenGun = gosterilenGun <= 1 ? 365 : gosterilenGun - 1;
+  ciz();
+});
+el('sonraki').addEventListener('click', function () {
+  gosterilenGun = gosterilenGun >= 365 ? 1 : gosterilenGun + 1;
+  ciz();
+});
+el('rastgele').addEventListener('click', function () {
+  gosterilenGun = 1 + Math.floor(Math.random() * 365);
+  ciz();
+});
+el('bugun').addEventListener('click', function () {
+  gosterilenGun = BUGUN;
+  ciz();
+});
+ciz();
+
+/* Tüm liste ve arama */
+const liste = el('tumListe');
+BILGILER.forEach(function (b, i) {
+  const satir = yeni('div', 'gorev');
+  satir.appendChild(yeni('span', 'saat-etiket', String(i + 1)));
+  satir.appendChild(yeni('span', 'metin', b));
+  satir._metin = b.toLocaleLowerCase('tr');
+  liste.appendChild(satir);
+});
+
+el('ara').addEventListener('input', function () {
+  const q = this.value.trim().toLocaleLowerCase('tr');
+  let say = 0;
+  Array.prototype.forEach.call(liste.children, function (s) {
+    const goster = !q || s._metin.indexOf(q) >= 0;
+    s.style.display = goster ? '' : 'none';
+    if (goster) say++;
+  });
+  el('aramaSonuc').textContent = q ? say + ' bilgi bulundu' : '';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Günlük</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="gunluk">
+<main>
+  <h1>Günlük</h1>
+  <p class="alt" id="gunBasligi"></p>
+
+  <section class="panel">
+    <textarea id="gunluk" class="buyuk" data-kilit disabled placeholder="Bugün nasıldım, neler oldu?"></textarea>
+    <div class="satir-alt">
+      <span class="durum" id="durum"></span>
+      <span class="durum" id="sayac"></span>
+    </div>
+  </section>
+
+  <details>
+    <summary>Yazmaya başlamak için sorular</summary>
+    <ul>
+      <li>Bugün en çok ne öğrendim?</li>
+      <li>Beni en çok ne yordu, ne iyi hissettirdi?</li>
+      <li>Planladığım şeylerden hangisini yaptım, hangisini yapamadım ve neden?</li>
+      <li>Yarın için tek bir şeyi iyileştirebilsem ne olurdu?</li>
+    </ul>
+    <p class="soluk">Önceki günlere Geçmiş sayfasından ulaşabilirsin.</p>
+  </details>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+el('gunBasligi').textContent = tarihYazi(aktifGun);
+
+const kayit = kayitci({
+  anahtar: function () { return 'gunluk:' + aktifGun; },
+  deger: function () { return el('gunluk').value; },
+  durumId: 'durum'
+});
+
+function sayacGuncelle() {
+  const metin = el('gunluk').value.trim();
+  const kelime = metin ? metin.split(/\s+/).length : 0;
+  el('sayac').textContent = kelime + ' kelime';
+}
+
+el('gunluk').addEventListener('input', function () {
+  sayacGuncelle();
+  kayit.isaretle();
+});
+
+async function yukle() {
+  try {
+    const v = await oku('gunluk:' + aktifGun);
+    el('gunluk').value = typeof v === 'string' ? v : '';
+    sayacGuncelle();
+    hazirOl();
+  } catch (e) {
+    yukleHata('Günlük yüklenemedi. Sayfayı yenile.');
+  }
+}
+yukle();
+</script>
+</body>
+</html>

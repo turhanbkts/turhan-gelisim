@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İngilizce</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="ingilizce">
+<main>
+  <h1>İngilizce</h1>
+  <p class="alt" id="gunBasligi"></p>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Gemini ile pratik</h2>
+      <p class="soluk">Bir konu seç, istemi kopyala, Gemini'yi aç ve istemi yapıştır. Kendi Google hesabınla açık olan Gemini'de pratik yaparsın. İstemi göndermeden önce metni değiştirebilirsin.</p>
+      <select id="istemSec" aria-label="Pratik türü"></select>
+      <textarea id="istemMetin" aria-label="İstem metni"></textarea>
+      <div class="satir">
+        <button id="istemKopyala">İstemi kopyala</button>
+        <a class="dugme ikincil" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini'yi aç</a>
+      </div>
+      <div class="durum" id="istemDurum"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Bugünkü çalışmam</h2>
+      <input id="sure" type="number" min="0" max="600" data-kilit disabled placeholder="Çalıştığın süre (dakika)">
+      <textarea id="metin" data-kilit disabled placeholder="Bugün ne çalıştın? Yeni kelimeler, yaptığın hatalar, Gemini'nin düzelttiği cümleler..."></textarea>
+      <div class="durum" id="durum"></div>
+      <div id="haftaOzet" class="soluk"></div>
+    </section>
+
+    <section class="panel genis">
+      <h2>Kelime defterim</h2>
+      <div class="satir">
+        <input id="kEn" data-kilit disabled placeholder="İngilizce kelime veya ifade">
+        <input id="kTr" data-kilit disabled placeholder="Türkçe anlamı">
+        <input id="kOrnek" data-kilit disabled placeholder="Örnek cümle (isteğe bağlı)" style="flex: 2 1 220px">
+        <button id="kEkle" class="dar" data-kilit disabled>Ekle</button>
+      </div>
+      <div class="durum" id="kelimeDurum"></div>
+      <div class="satir">
+        <button class="ikincil dar" id="rastgeleSor">Rastgele kelime sor</button>
+        <button class="ikincil dar" id="anlamGoster">Anlamı göster</button>
+      </div>
+      <div class="bilgi" id="soruKutu"></div>
+      <div id="kelimeListe"></div>
+    </section>
+  </div>
+
+  <h2 class="bolum">Bilgi ve tavsiyeler</h2>
+
+  <details open>
+    <summary>Günlük çalışma planı (30-45 dakika)</summary>
+    <ol>
+      <li>10 dakika dinleme: BBC Learning English (6 Minute English) veya VOA Learning English. Önce altyazısız dinle, sonra altyazıyla tekrar dinle.</li>
+      <li>10 dakika okuma: bilmediğin kelimelerin altını çiz, en fazla 5 tanesini kelime defterine ekle.</li>
+      <li>10 dakika konuşma: yukarıdaki istemlerden biriyle Gemini ile pratik yap, mümkünse sesli konuş.</li>
+      <li>5 dakika tekrar: kelime defterindeki rastgele sınavı kullan.</li>
+      <li>Haftada bir: 1 dakika İngilizce kendini tanıt, kaydını dinle ve hatalarını not al.</li>
+    </ol>
+    <p>Süre değil süreklilik önemlidir. Her gün 20 dakika, haftada bir yapılan 3 saatlik çalışmadan daha çok işe yarar.</p>
+  </details>
+
+  <details>
+    <summary>Başlangıç ve orta seviye için tavsiyeler</summary>
+    <ul>
+      <li>Önce en sık kullanılan 1000-2000 kelimeyi pekiştir. Bu kelimeler günlük konuşmaların büyük kısmını karşılar.</li>
+      <li>Çıktı üret: her gün 3-5 İngilizce cümle yaz, Gemini'ye düzelttir ve hatalarını bu sayfadaki nota yaz.</li>
+      <li>Konuşurken önce akıcılığa, sonra doğruluğa odaklan. Hata yapmak öğrenmenin parçasıdır.</li>
+      <li>Gölgeleme (shadowing) uygula: bir cümleyi dinle, hemen aynı ritim ve tonlamayla tekrar et.</li>
+      <li>Kelimeyi tek başına değil cümle içinde öğren. Sadece &quot;stress&quot; yerine &quot;The stress on the shaft is too high.&quot; cümlesini ezberle.</li>
+      <li>Teknik dersleri İngilizce kaynaklardan izle (Engineering Explained, The Efficient Engineer, MIT OpenCourseWare). Konuyu bildiğin için anlamak kolaylaşır.</li>
+      <li>Derslerim sayfasında not başlıklarını İngilizce terimlerle yaz. Böylece ders çalışırken terimleri de öğrenirsin.</li>
+      <li>İngilizce çalışırken telefon ve uygulama dilini İngilizceye çevir; küçük ama sürekli bir maruz kalma sağlar.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Türkçe konuşanların sık yaptığı hatalar</summary>
+    <table class="tablo" id="hataTablo">
+      <thead><tr><th>Yanlış</th><th>Doğru</th><th>Not</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="soluk" style="margin-top: 12px">Yanıltıcı benzer kelimeler</p>
+    <ul>
+      <li>actual: gerçek, asıl (güncel değil). Güncel için current kullan. actually: aslında.</li>
+      <li>eventually: sonunda, nihayetinde (eventüel, belki anlamında değil).</li>
+      <li>sympathetic: anlayışlı, merhametli (sempatik anlamında değil). Sempatik için nice veya friendly.</li>
+      <li>fabric: kumaş. Fabrika için factory veya plant kullanılır.</li>
+      <li>library: kütüphane. Kitapçı için bookstore.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Telaffuz ipuçları</summary>
+    <ul>
+      <li>th sesi: dilini dişlerinin arasına koy. think ve this bu sesi içerir. Türkçedeki s, z veya d gibi söylemek en sık hatadır.</li>
+      <li>w ve v farklıdır: water kelimesinde dudakları yuvarlayıp u gibi başla, very kelimesinde üst dişler alt dudağa değer.</li>
+      <li>Kısa i ile uzun ee ayrı kelimeler yapar: ship ve sheep, live ve leave.</li>
+      <li>-ed sonları: worked sonunda t, played sonunda d, wanted sonunda ayrı bir id hecesi duyulur.</li>
+      <li>Vurgu anlaşılırlığı çok etkiler: en-gi-NEER (engineer), me-CHAN-i-cal (mechanical), tek-NEEK (technique), ther-mo-dy-NAM-ics (thermodynamics).</li>
+      <li>Yeni bir kelimeyi öğrenirken Cambridge Dictionary gibi çevrimiçi sözlüklerdeki ses kaydını dinle ve tekrar et.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Mühendislik kelimeleri</summary>
+    <table class="tablo" id="teknikTablo">
+      <thead><tr><th>İngilizce</th><th>Türkçe</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </details>
+
+  <details>
+    <summary>Toplantı, e-posta ve mülakat için kalıplar</summary>
+    <table class="tablo" id="kalipTablo">
+      <thead><tr><th>Kalıp</th><th>Anlamı</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p style="margin-top: 12px">Kendini tanıtma iskeleti (Tell me about yourself): önce şimdiki durumun, sonra geçmişte yaptıkların, en sonda hedefin.</p>
+    <p>I am a [year]-year mechanical engineering student at [university]. I have worked on [project or internship]. I am looking for an opportunity to [your goal].</p>
+    <p>Deneyimini anlatırken STAR yöntemini kullan: Situation (durum), Task (görev), Action (ne yaptın), Result (sonuç).</p>
+  </details>
+
+  <details>
+    <summary>Kaynak önerileri</summary>
+    <ul>
+      <li>BBC Learning English: 6 Minute English podcastleri kısa ve seviyeye uygundur.</li>
+      <li>VOA Learning English: yavaş ve sade İngilizce ile haberler.</li>
+      <li>Engineering Explained ve The Efficient Engineer (YouTube): mühendislik konularını İngilizce anlatır.</li>
+      <li>MIT OpenCourseWare: üniversite derslerinin ücretsiz videoları ve notları.</li>
+      <li>Cambridge Dictionary (çevrimiçi): anlam, örnek cümle ve sesli telaffuz.</li>
+      <li>Anki: aralıklı tekrar ile kelime kartı uygulaması.</li>
+      <li>Tandem veya HelloTalk: İngilizce konuşan biriyle dil değişimi.</li>
+    </ul>
+  </details>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const ISTEMLER = {
+  sohbet: { ad: 'Günlük sohbet', metin: 'I want to practice English. My level is between beginner and intermediate. Talk to me in short, simple sentences and ask me one question at a time. After each answer of mine, briefly correct my mistakes (explain in Turkish), then continue the conversation. Start by asking me about my day.' },
+  mulakat: { ad: 'Mülakat pratiği', metin: 'Be my interviewer for a mechanical engineer job in the USA. Ask one question at a time in simple English. After each of my answers, give me feedback in Turkish about my grammar and word choice, and show me a better version of my answer.' },
+  kelime: { ad: 'Mühendislik kelimeleri', metin: 'Teach me 5 new English words about mechanical engineering. For each word give the Turkish meaning and a simple example sentence, then quiz me with short questions.' },
+  duzelt: { ad: 'Cümle düzeltme', metin: 'I will write English sentences. Correct them, explain my mistakes briefly in Turkish, and give me a better version of each sentence.' },
+  yazma: { ad: 'E-posta yazma', metin: 'Help me write a short professional email in English. I will tell you in Turkish what I want to say. Write the email in simple, clear English, then explain the useful phrases you used.' },
+  telaffuz: { ad: 'Telaffuz', metin: 'I am a Turkish speaker learning English. Give me 10 short sentences that practice sounds Turkish speakers find difficult (th, w and v, short i and long ee, word endings with -ed). Explain how to pronounce each tricky word in simple terms and tell me what to focus on.' },
+  okuma: { ad: 'Okuma ve sorular', metin: 'Write a short text (about 150 words) at an intermediate level about a mechanical engineering topic. Then ask me 5 comprehension questions, one at a time, and correct my answers.' },
+  toplanti: { ad: 'Toplantı rol oyunu', metin: 'Role play: you are my team leader in an engineering company in the USA and we are in a project meeting. Speak in simple English, ask me about my progress on a design task, and help me answer. After each of my answers, give me short feedback in Turkish.' }
+};
+
+const HATALAR = [
+  ['I have 25 years old', 'I am 25 years old', 'Yaş be fiiliyle söylenir.'],
+  ['I am agree', 'I agree', 'agree bir fiildir, am gerekmez.'],
+  ['He don\u0027t like', 'He doesn\u0027t like', 'Üçüncü tekil kişide doesn\u0027t kullanılır.'],
+  ['I am working here since 2 years', 'I have been working here for 2 years', 'Süre için for, başlangıç noktası için since.'],
+  ['Make a homework', 'Do homework', 'homework ve exercise ile do, mistake ve decision ile make kullanılır.'],
+  ['I go to home', 'I go home', 'home kelimesinin önünde to kullanılmaz.'],
+  ['Listen music', 'Listen to music', 'listen fiili to ile birlikte kullanılır.'],
+  ['Informations, advices, equipments', 'Information, advice, equipment', 'Bu kelimeler sayılamaz, çoğul olmaz.'],
+  ['I yesterday went to school', 'I went to school yesterday', 'Cümle sırası özne, fiil, nesne şeklindedir.'],
+  ['Did you went?', 'Did you go?', 'did ile soru kurulunca fiil yalın halde kalır.'],
+  ['depend of, married with', 'depend on, married to', 'Edatlar kelimeyle birlikte ezberlenir.']
+];
+
+const TEKNIK = [
+  ['stress', 'gerilme'], ['strain', 'şekil değiştirme'], ['torque', 'tork'], ['load', 'yük'],
+  ['shaft', 'mil'], ['bearing', 'rulman'], ['gear', 'dişli'], ['weld', 'kaynak'],
+  ['fatigue', 'yorulma'], ['tolerance', 'tolerans'], ['fastener', 'bağlantı elemanı'], ['bolt', 'cıvata'],
+  ['nut', 'somun'], ['heat exchanger', 'ısı değiştirici'], ['pump', 'pompa'], ['valve', 'vana'],
+  ['pressure', 'basınç'], ['flow rate', 'debi'], ['viscosity', 'viskozite'], ['thermal conductivity', 'ısıl iletkenlik'],
+  ['efficiency', 'verim'], ['assembly', 'montaj'], ['technical drawing', 'teknik resim'], ['specification', 'şartname, spesifikasyon'],
+  ['prototype', 'prototip'], ['lathe', 'torna'], ['milling machine', 'freze tezgâhı'], ['drill', 'matkap'],
+  ['sheet metal', 'sac'], ['casting', 'döküm'], ['forging', 'dövme'], ['hardness', 'sertlik'],
+  ['toughness', 'tokluk'], ['ductile', 'sünek'], ['brittle', 'gevrek'], ['yield strength', 'akma dayanımı'],
+  ['tensile strength', 'çekme dayanımı'], ['creep', 'sürünme'], ['buckling', 'burkulma'], ['deflection', 'sehim'],
+  ['vibration', 'titreşim'], ['safety factor', 'güvenlik katsayısı'], ['bending moment', 'eğilme momenti'], ['shear', 'kesme']
+];
+
+const KALIPLAR = [
+  ['Could you clarify what you mean by this?', 'Bununla ne kastettiğini açıklar mısın?'],
+  ['Let me double-check that.', 'Bunu bir daha kontrol edeyim.'],
+  ['I will get back to you by Friday.', 'Cuma gününe kadar sana dönüş yapacağım.'],
+  ['Could you walk me through the calculation?', 'Hesabı adım adım anlatır mısın?'],
+  ['I think there might be a problem with the design.', 'Tasarımda bir sorun olabileceğini düşünüyorum.'],
+  ['According to my analysis, the maximum stress is ...', 'Analizime göre maksimum gerilme ...'],
+  ['I am writing to ask about ...', '... hakkında bilgi almak için yazıyorum.'],
+  ['Please find the attached drawing.', 'Ekte çizimi bulabilirsiniz.'],
+  ['I would appreciate it if you could ...', '... yapabilirseniz memnun olurum.'],
+  ['Thank you for your time.', 'Zaman ayırdığınız için teşekkürler.'],
+  ['I was responsible for ...', '... işinden sorumluydum.'],
+  ['I worked in a team of five people.', 'Beş kişilik bir ekipte çalıştım.'],
+  ['My role was to ...', 'Benim görevim ... idi.'],
+  ['I learned how to ...', '... yapmayı öğrendim.']
+];
+
+function tabloDoldur(id, satirlar, sinifSutun) {
+  const govde = document.querySelector('#' + id + ' tbody');
+  satirlar.forEach(function (s) {
+    const tr = yeni('tr');
+    s.forEach(function (h, i) {
+      const td = yeni('td', sinifSutun && sinifSutun[i] ? sinifSutun[i] : '', h);
+      tr.appendChild(td);
+    });
+    govde.appendChild(tr);
+  });
+}
+tabloDoldur('hataTablo', HATALAR, ['yanlis', 'dogru', '']);
+tabloDoldur('teknikTablo', TEKNIK);
+tabloDoldur('kalipTablo', KALIPLAR);
+
+/* Gemini istemleri */
+Object.keys(ISTEMLER).forEach(function (k) {
+  const o = yeni('option', '', ISTEMLER[k].ad);
+  o.value = k;
+  el('istemSec').appendChild(o);
+});
+function istemYukle() { el('istemMetin').value = ISTEMLER[el('istemSec').value].metin; }
+el('istemSec').addEventListener('change', istemYukle);
+istemYukle();
+el('istemKopyala').addEventListener('click', function () { kopyala(el('istemMetin').value, 'istemDurum'); });
+
+/* Bugünkü çalışma */
+el('gunBasligi').textContent = tarihYazi(aktifGun);
+let calisma = { sure: '', metin: '' };
+const kayit = kayitci({
+  anahtar: function () { return 'ingilizce:' + aktifGun; },
+  deger: function () { return calisma; },
+  durumId: 'durum'
+});
+el('sure').addEventListener('input', function () { calisma.sure = this.value; kayit.isaretle(); });
+el('metin').addEventListener('input', function () { calisma.metin = this.value; kayit.isaretle(); });
+
+async function haftaOzeti() {
+  try {
+    const veriler = await Promise.all(sonGunler(7).map(function (g) { return oku('ingilizce:' + g); }));
+    let gun = 0;
+    let dakika = 0;
+    veriler.forEach(function (v) {
+      if (!v) return;
+      if (typeof v === 'string') { if (v.trim()) gun++; return; }
+      if (v.sure || (v.metin && v.metin.trim())) gun++;
+      if (Number(v.sure) > 0) dakika += Number(v.sure);
+    });
+    el('haftaOzet').textContent = 'Son 7 gün: ' + gun + ' gün çalıştın, toplam ' + dakika + ' dakika.';
+  } catch (e) {
+    el('haftaOzet').textContent = '';
+  }
+}
+
+/* Kelime defteri */
+let kelimeler = [];
+const kelimeKayit = kayitci({
+  anahtar: function () { return 'ing-kelimeler'; },
+  deger: function () { return kelimeler; },
+  durumId: 'kelimeDurum'
+});
+let sorulan = null;
+
+function kelimeleriCiz() {
+  const liste = el('kelimeListe');
+  liste.textContent = '';
+  if (kelimeler.length === 0) {
+    liste.appendChild(yeni('div', 'durum', 'Henüz kelime eklemedin. Çalışırken öğrendiğin kelimeleri buraya yaz.'));
+    return;
+  }
+  kelimeler.forEach(function (k) {
+    const satir = yeni('div', 'gorev');
+    const metin = yeni('span', 'metin');
+    metin.appendChild(yeni('strong', '', k.en));
+    metin.appendChild(document.createTextNode(' : ' + k.tr));
+    if (k.ornek) {
+      metin.appendChild(yeni('br'));
+      metin.appendChild(yeni('span', 'soluk', k.ornek));
+    }
+    const sil_ = yeni('button', 'ikincil kucuk', '✕');
+    sil_.setAttribute('aria-label', 'Kelimeyi sil');
+    sil_.addEventListener('click', function () {
+      kelimeler = kelimeler.filter(function (x) { return x.id !== k.id; });
+      kelimeleriCiz();
+      kelimeKayit.isaretle();
+    });
+    satir.appendChild(metin);
+    satir.appendChild(sil_);
+    liste.appendChild(satir);
+  });
+}
+
+function kelimeEkle() {
+  const en = el('kEn').value.trim();
+  const tr = el('kTr').value.trim();
+  if (!en || !tr) { durum('kelimeDurum', 'İngilizce kelimeyi ve anlamını yaz.'); return; }
+  kelimeler.unshift({ id: yeniId(), en: en, tr: tr, ornek: el('kOrnek').value.trim() });
+  el('kEn').value = '';
+  el('kTr').value = '';
+  el('kOrnek').value = '';
+  kelimeleriCiz();
+  kelimeKayit.isaretle();
+  el('kEn').focus();
+}
+el('kEkle').addEventListener('click', kelimeEkle);
+['kEn', 'kTr', 'kOrnek'].forEach(function (id) {
+  el(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') kelimeEkle(); });
+});
+
+el('rastgeleSor').addEventListener('click', function () {
+  const kutu = el('soruKutu');
+  kutu.textContent = '';
+  if (kelimeler.length === 0) { kutu.textContent = 'Önce kelime defterine kelime ekle.'; sorulan = null; return; }
+  sorulan = kelimeler[Math.floor(Math.random() * kelimeler.length)];
+  kutu.textContent = sorulan.en;
+});
+el('anlamGoster').addEventListener('click', function () {
+  if (!sorulan) return;
+  el('soruKutu').textContent = sorulan.en + ' : ' + sorulan.tr + (sorulan.ornek ? ' (' + sorulan.ornek + ')' : '');
+});
+
+async function yukle() {
+  try {
+    const sonuclar = await Promise.all([oku('ingilizce:' + aktifGun), oku('ing-kelimeler')]);
+    const v = sonuclar[0];
+    if (typeof v === 'string' && v) calisma.metin = v;
+    else if (v && typeof v === 'object') calisma = Object.assign(calisma, v);
+    kelimeler = Array.isArray(sonuclar[1]) ? sonuclar[1] : [];
+    el('sure').value = calisma.sure || '';
+    el('metin').value = calisma.metin || '';
+    kelimeleriCiz();
+    hazirOl();
+    haftaOzeti();
+  } catch (e) {
+    yukleHata('Veriler yüklenemedi. Sayfayı yenile.');
+  }
+}
+yukle();
+</script>
+</body>
+</html>

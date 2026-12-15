@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turhan</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="index">
+<main>
+  <h1>Merhaba Turhan</h1>
+  <p class="alt">Bugün neye odaklanıyorsun?</p>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Bugünün planı</h2>
+      <div id="planHedef" class="soluk"></div>
+      <div class="ilerleme"><div id="planCubuk"></div></div>
+      <div id="planOzet" class="soluk">Yükleniyor...</div>
+      <a class="dugme ikincil" href="/plan.html">Planı aç</a>
+    </section>
+
+    <section class="panel">
+      <h2>Günün mühendislik bilgisi</h2>
+      <div class="bilgi" id="bilgiMetin"></div>
+      <a class="dugme ikincil" href="/bilgi.html">Başka bilgilere bak</a>
+    </section>
+  </div>
+
+  <h2 class="bolum">Sayfalar</h2>
+  <div class="sayfalar" id="sayfalar"></div>
+</main>
+
+<script src="/bilgiler.js"></script>
+<script src="/ortak.js"></script>
+<script>
+const SAYFALAR = [
+  ['/plan.html', 'Gün planı', 'Görevler, öncelikler ve gün sonu değerlendirmesi'],
+  ['/gunluk.html', 'Günlük', 'Bugün nasıldı, neler oldu'],
+  ['/spor.html', 'Spor', 'Antrenman kaydı ve haftalık özet'],
+  ['/ingilizce.html', 'İngilizce', 'Gemini ile pratik, kelime defteri, bilgi ve tavsiyeler'],
+  ['/bilgi.html', 'Mühendislik', 'Her güne bir mühendislik bilgisi, 365 bilgi'],
+  ['/dersler.html', 'Derslerim', 'Dersleri ekle, her ders için not tut'],
+  ['/koc.html', 'Hayat koçu', 'Hedeflerin ve koçluk istemi'],
+  ['/gecmis.html', 'Geçmiş', 'Önceki tüm günler'],
+  ['/notlar.html', 'Notlar', 'Serbest notların']
+];
+
+SAYFALAR.forEach(function (s) {
+  const a = yeni('a');
+  a.href = s[0];
+  a.appendChild(yeni('h3', '', s[1]));
+  a.appendChild(yeni('p', '', s[2]));
+  el('sayfalar').appendChild(a);
+});
+
+function bilgiGoster() {
+  const i = bilgiIndeksi(yilinGunu(new Date()), BILGILER.length);
+  el('bilgiMetin').textContent = BILGILER[i];
+}
+bilgiGoster();
+
+async function planOzeti() {
+  try {
+    const v = await oku('plan:' + aktifGun);
+    if (!v || typeof v !== 'object' || !Array.isArray(v.gorevler) || v.gorevler.length === 0) {
+      el('planOzet').textContent = 'Bugün için henüz görev eklemedin.';
+      if (v && v.hedef) el('planHedef').textContent = 'Hedef: ' + v.hedef;
+      return;
+    }
+    const toplam = v.gorevler.length;
+    const biten = v.gorevler.filter(function (g) { return g.yapildi; }).length;
+    el('planOzet').textContent = biten + ' / ' + toplam + ' görev tamamlandı';
+    el('planCubuk').style.width = Math.round(biten * 100 / toplam) + '%';
+    if (v.hedef) el('planHedef').textContent = 'Hedef: ' + v.hedef;
+  } catch (e) {
+    el('planOzet').textContent = 'Plan yüklenemedi.';
+  }
+}
+planOzeti();
+</script>
+</body>
+</html>

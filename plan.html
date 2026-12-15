@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gün planı</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="plan">
+<main>
+  <h1>Gün planı</h1>
+  <p class="alt" id="gunBasligi"></p>
+  <div class="durum" id="durum"></div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Bugünün hedefi</h2>
+      <input id="hedef" data-kilit disabled placeholder="Bugün en önemli hedefin ne?">
+      <h2>Öncelikli üç iş</h2>
+      <input id="onc0" data-kilit disabled placeholder="Birinci öncelik">
+      <input id="onc1" data-kilit disabled placeholder="İkinci öncelik">
+      <input id="onc2" data-kilit disabled placeholder="Üçüncü öncelik">
+    </section>
+
+    <section class="panel genis">
+      <h2>Görevler</h2>
+      <div class="ilerleme"><div id="ilerlemeCubuk"></div></div>
+      <div class="durum" id="ilerlemeYazi"></div>
+      <div class="satir">
+        <input id="gorevMetin" data-kilit disabled placeholder="Yeni görev" style="flex: 3 1 220px">
+        <input id="gorevSaat" data-kilit disabled type="time" class="dar" aria-label="Saat">
+        <select id="gorevKategori" data-kilit disabled class="dar" aria-label="Kategori"></select>
+        <select id="gorevOncelik" data-kilit disabled class="dar" aria-label="Öncelik"></select>
+        <button id="gorevEkle" data-kilit disabled class="dar">Ekle</button>
+      </div>
+      <div id="gorevListe"></div>
+      <div class="satir">
+        <button class="ikincil dar" id="yarinaAktar">Tamamlanmayanları yarına aktar</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Gün sonu değerlendirmesi</h2>
+      <textarea id="degerlendirme" data-kilit disabled placeholder="Ne iyi gitti? Neyi yapamadım? Yarın neyi farklı yapacağım?"></textarea>
+      <select id="puan" data-kilit disabled aria-label="Günün puanı"></select>
+    </section>
+
+    <section class="panel">
+      <h2>Ek notlar</h2>
+      <textarea id="serbest" data-kilit disabled placeholder="Bugünle ilgili aklına gelenler..."></textarea>
+    </section>
+  </div>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const KATEGORILER = ['Ders', 'Spor', 'İngilizce', 'Proje', 'Kişisel', 'Diğer'];
+const ONCELIKLER = ['Yüksek', 'Orta', 'Düşük'];
+
+function yeniPlan() {
+  return { hedef: '', oncelik: ['', '', ''], gorevler: [], degerlendirme: '', puan: '', serbest: '' };
+}
+
+let plan = yeniPlan();
+const kayit = kayitci({
+  anahtar: function () { return 'plan:' + aktifGun; },
+  deger: function () { return plan; },
+  durumId: 'durum'
+});
+
+el('gunBasligi').textContent = tarihYazi(aktifGun);
+
+KATEGORILER.forEach(function (k) {
+  const o = yeni('option', '', k); o.value = k; el('gorevKategori').appendChild(o);
+});
+ONCELIKLER.forEach(function (k) {
+  const o = yeni('option', '', k + ' öncelik'); o.value = k; el('gorevOncelik').appendChild(o);
+});
+el('gorevOncelik').value = 'Orta';
+(function () {
+  const bos = yeni('option', '', 'Günün puanı (1-10)'); bos.value = ''; el('puan').appendChild(bos);
+  for (let i = 1; i <= 10; i++) {
+    const o = yeni('option', '', String(i)); o.value = String(i); el('puan').appendChild(o);
+  }
+})();
+
+function oncelikSinifi(o) {
+  return o === 'Yüksek' ? 'y' : o === 'Düşük' ? 'd' : 'o';
+}
+
+function gorevleriCiz() {
+  const liste = el('gorevListe');
+  liste.textContent = '';
+  const sirali = plan.gorevler.slice().sort(function (a, b) {
+    if (!!a.yapildi !== !!b.yapildi) return a.yapildi ? 1 : -1;
+    const sa = a.saat || '99:99';
+    const sb = b.saat || '99:99';
+    return sa < sb ? -1 : sa > sb ? 1 : 0;
+  });
+  sirali.forEach(function (g) {
+    const satir = yeni('div', 'gorev' + (g.yapildi ? ' bitti' : ''));
+    const cb = yeni('input');
+    cb.type = 'checkbox';
+    cb.checked = !!g.yapildi;
+    cb.setAttribute('aria-label', 'Tamamlandı');
+    cb.addEventListener('change', function () {
+      g.yapildi = cb.checked;
+      gorevleriCiz();
+      kayit.isaretle();
+    });
+    const nokta = yeni('span', 'nokta ' + oncelikSinifi(g.oncelik));
+    nokta.title = (g.oncelik || 'Orta') + ' öncelik';
+    const sil = yeni('button', 'ikincil kucuk', '✕');
+    sil.setAttribute('aria-label', 'Görevi sil');
+    sil.addEventListener('click', function () {
+      plan.gorevler = plan.gorevler.filter(function (x) { return x.id !== g.id; });
+      gorevleriCiz();
+      kayit.isaretle();
+    });
+    satir.appendChild(cb);
+    satir.appendChild(yeni('span', 'saat-etiket', g.saat || ''));
+    satir.appendChild(yeni('span', 'metin', g.metin));
+    if (g.kategori) satir.appendChild(yeni('span', 'cip', g.kategori));
+    satir.appendChild(nokta);
+    satir.appendChild(sil);
+    liste.appendChild(satir);
+  });
+  const toplam = plan.gorevler.length;
+  const biten = plan.gorevler.filter(function (g) { return g.yapildi; }).length;
+  el('ilerlemeYazi').textContent = toplam
+    ? biten + ' / ' + toplam + ' görev tamamlandı'
+    : 'Henüz görev yok. İlk görevini ekle.';
+  el('ilerlemeCubuk').style.width = (toplam ? Math.round(biten * 100 / toplam) : 0) + '%';
+}
+
+function gorevEkle() {
+  const metin = el('gorevMetin').value.trim();
+  if (!metin) { el('gorevMetin').focus(); return; }
+  plan.gorevler.push({
+    id: yeniId(),
+    metin: metin,
+    saat: el('gorevSaat').value,
+    kategori: el('gorevKategori').value,
+    oncelik: el('gorevOncelik').value,
+    yapildi: false
+  });
+  el('gorevMetin').value = '';
+  el('gorevSaat').value = '';
+  gorevleriCiz();
+  kayit.isaretle();
+  el('gorevMetin').focus();
+}
+el('gorevEkle').addEventListener('click', gorevEkle);
+el('gorevMetin').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') gorevEkle();
+});
+
+el('hedef').addEventListener('input', function () { plan.hedef = this.value; kayit.isaretle(); });
+[0, 1, 2].forEach(function (i) {
+  el('onc' + i).addEventListener('input', function () { plan.oncelik[i] = this.value; kayit.isaretle(); });
+});
+el('degerlendirme').addEventListener('input', function () { plan.degerlendirme = this.value; kayit.isaretle(); });
+el('puan').addEventListener('change', function () { plan.puan = this.value; kayit.isaretle(); });
+el('serbest').addEventListener('input', function () { plan.serbest = this.value; kayit.isaretle(); });
+
+function doldur() {
+  el('hedef').value = plan.hedef || '';
+  for (let i = 0; i < 3; i++) el('onc' + i).value = plan.oncelik[i] || '';
+  el('degerlendirme').value = plan.degerlendirme || '';
+  el('puan').value = plan.puan || '';
+  el('serbest').value = plan.serbest || '';
+  gorevleriCiz();
+}
+
+async function yarinaAktar() {
+  const kalan = plan.gorevler.filter(function (g) { return !g.yapildi && !g.aktarildi; });
+  if (kalan.length === 0) { durum('durum', 'Aktarılacak görev yok.'); return; }
+  const yarin = gunKaydir(aktifGun, 1);
+  try {
+    let v = await oku('plan:' + yarin);
+    if (typeof v === 'string' && v) {
+      const eski = yeniPlan();
+      eski.serbest = v;
+      v = eski;
+    } else if (!v || typeof v !== 'object') {
+      v = yeniPlan();
+    }
+    if (!Array.isArray(v.gorevler)) v.gorevler = [];
+    kalan.forEach(function (g) {
+      v.gorevler.push({ id: yeniId(), metin: g.metin, saat: g.saat, kategori: g.kategori, oncelik: g.oncelik, yapildi: false });
+      g.aktarildi = true;
+    });
+    await yaz('plan:' + yarin, v);
+    kayit.isaretle();
+    durum('durum', kalan.length + ' görev yarına aktarıldı.');
+  } catch (e) {
+    durum('durum', 'Görevler aktarılamadı.');
+  }
+}
+el('yarinaAktar').addEventListener('click', yarinaAktar);
+
+async function yukle() {
+  try {
+    const v = await oku('plan:' + aktifGun);
+    if (typeof v === 'string' && v) {
+      plan.serbest = v;
+    } else if (v && typeof v === 'object') {
+      plan = Object.assign(yeniPlan(), v);
+    }
+    if (!Array.isArray(plan.oncelik)) plan.oncelik = ['', '', ''];
+    while (plan.oncelik.length < 3) plan.oncelik.push('');
+    if (!Array.isArray(plan.gorevler)) plan.gorevler = [];
+    doldur();
+    hazirOl();
+  } catch (e) {
+    yukleHata('Plan yüklenemedi. Sayfayı yenile.');
+  }
+}
+yukle();
+</script>
+</body>
+</html>
