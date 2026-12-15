@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; color: #e8e8e8; font-family: system-ui, sans-serif; padding: 20px; }
+  header { margin-bottom: 20px; }
+  #tarih { font-size: 18px; color: #aaa; }
+  #saat { font-size: 36px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .panel { background: #111; border: 1px solid #262626; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { font-size: 16px; color: #7dd3fc; }
+  textarea, input { background: #1a1a1a; color: #e8e8e8; border: 1px solid #333; border-radius: 8px; padding: 10px; font-size: 14px; width: 100%; }
+  textarea { min-height: 120px; resize: vertical; }
+  button { background: #7dd3fc; color: #000; border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
+  button:hover { opacity: .85; }
+  .durum { font-size: 12px; color: #6b7280; min-height: 14px; }
+  .kayit { background: #1a1a1a; border-radius: 8px; padding: 10px; font-size: 14px; white-space: pre-wrap; }
+  .kayit small { color: #6b7280; display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div id="tarih"></div>
+  <div id="saat"></div>
+</header>
+
+<div class="grid">
+
+  <section class="panel">
+    <h2>Gün planlayıcı</h2>
+    <textarea id="plan" placeholder="Bugün neler yapacaksın?"></textarea>
+    <button onclick="planKaydet()">Kaydet</button>
+    <div class="durum" id="planDurum"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Notlarım</h2>
+    <textarea id="notlar" placeholder="Notların..."></textarea>
+    <button onclick="notKaydet()">Kaydet</button>
+    <div class="durum" id="notDurum"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Günlük</h2>
+    <textarea id="gunluk" placeholder="Bugün nasıldım, neler oldu?"></textarea>
+    <button onclick="gunlukKaydet()">Bugünü kaydet</button>
+    <div class="durum" id="gunlukDurum"></div>
+    <div id="gunlukListe"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Spor</h2>
+    <textarea id="spor" placeholder="Bugün sporda neler yaptın veya yapacaksın?"></textarea>
+    <button onclick="sporKaydet()">Kaydet</button>
+    <div class="durum" id="sporDurum"></div>
+  </section>
+
+</div>
+
+<script>
+function bugunAnahtar() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+function saatiGuncelle() {
+  const d = new Date();
+  document.getElementById("tarih").textContent = d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  document.getElementById("saat").textContent = d.toLocaleTimeString("tr-TR");
+}
+saatiGuncelle();
+setInterval(saatiGuncelle, 1000);
+
+async function oku(key) {
+  const r = await fetch("/api/get?key=" + encodeURIComponent(key));
+  const j = await r.json();
+  return j.value;
+}
+
+async function yaz(key, value) {
+  await fetch("/api/set", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key, value }),
+  });
+}
+
+function durum(id, metin) {
+  const el = document.getElementById(id);
+  el.textContent = metin;
+  setTimeout(() => (el.textContent = ""), 2000);
+}
+
+async function planKaydet() {
+  await yaz("plan:" + bugunAnahtar(), document.getElementById("plan").value);
+  durum("planDurum", "Kaydedildi");
+}
+
+async function notKaydet() {
+  await yaz("notlar", document.getElementById("notlar").value);
+  durum("notDurum", "Kaydedildi");
+}
+
+async function gunlukKaydet() {
+  await yaz("gunluk:" + bugunAnahtar(), document.getElementById("gunluk").value);
+  durum("gunlukDurum", "Kaydedildi");
+  gunlukListele();
+}
+
+async function sporKaydet() {
+  await yaz("spor:" + bugunAnahtar(), document.getElementById("spor").value);
+  durum("sporDurum", "Kaydedildi");
+}
+
+async function gunlukListele() {
+  const r = await fetch("/api/list?prefix=gunluk:");
+  const j = await r.json();
+  const anahtarlar = j.keys.sort().reverse().slice(0, 7);
+  const kutu = document.getElementById("gunlukListe");
+  kutu.innerHTML = "";
+  for (const k of anahtarlar) {
+    const metin = await oku(k);
+    const div = document.createElement("div");
+    div.className = "kayit";
+    const kucuk = document.createElement("small");
+    kucuk.textContent = k.replace("gunluk:", "");
+    div.appendChild(kucuk);
+    div.appendChild(document.createTextNode(metin || ""));
+    kutu.appendChild(div);
+  }
+}
+
+async function acilis() {
+  const k = bugunAnahtar();
+  document.getElementById("plan").value = (await oku("plan:" + k)) || "";
+  document.getElementById("notlar").value = (await oku("notlar")) || "";
+  document.getElementById("gunluk").value = (await oku("gunluk:" + k)) || "";
+  document.getElementById("spor").value = (await oku("spor:" + k)) || "";
+  gunlukListele();
+}
+acilis();
+</script>
+</body>
+</html>
