@@ -9,3 +9,6 @@ binding = "ASSETS"
 [[kv_namespaces]]
 binding = "DATA"
 id = "5e94179eb11f4cf38aa9be82fb2bb6c6"
+[[r2_buckets]]
+binding = "MEDYA"
+bucket_name = "turhan-galeri"
