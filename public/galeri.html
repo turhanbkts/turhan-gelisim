@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galeri</title>
+<link rel="stylesheet" href="/ortak.css">
+<style>
+  .galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .medya-karti { border: 1px solid var(--cizgi); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .medya-karti video, .medya-karti img { width: 100%; max-height: 340px; object-fit: contain; background: #000; border-radius: 4px; display: block; }
+  .medya-ust { display: flex; gap: 8px; align-items: center; }
+  .medya-ust input { flex: 1 1 auto; font-weight: 600; }
+  .medya-alt { display: flex; justify-content: space-between; gap: 8px; color: var(--soluk); font-size: 13px; }
+</style>
+</head>
+<body data-sayfa="galeri">
+<main>
+  <h1>Galeri</h1>
+  <p class="alt">Fotoğraf ve videolarını yükle, isim ver ve gelişimini zaman içinde izle.</p>
+
+  <section class="panel">
+    <h2>Yeni ekle</h2>
+    <input type="file" id="dosya" accept="image/*,video/*" data-kilit disabled>
+    <input id="ad" data-kilit disabled placeholder="İsim (örneğin: İlk İngilizce konuşma videom)">
+    <div class="satir">
+      <button id="yukle" class="dar" data-kilit disabled>Yükle</button>
+    </div>
+    <div class="ilerleme"><div id="cubuk"></div></div>
+    <div class="durum" id="yukleDurum"></div>
+  </section>
+
+  <div class="satir" style="margin: 20px 0 12px">
+    <select id="filtre" aria-label="Tür" class="dar">
+      <option value="hepsi">Hepsi</option>
+      <option value="video">Videolar</option>
+      <option value="foto">Fotoğraflar</option>
+    </select>
+    <select id="sira" aria-label="Sıralama" class="dar">
+      <option value="yeni">Yeniden eskiye</option>
+      <option value="eski">Eskiden yeniye</option>
+    </select>
+    <span class="durum" id="toplam"></span>
+    <span class="durum" id="kayitDurum"></span>
+  </div>
+
+  <div class="galeri" id="liste"></div>
+  <p class="soluk" id="bos"></p>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const PARCA_BOYUTU = 8 * 1024 * 1024;
+let medya = [];
+let yukleniyor = false;
+let SINIR = 1024 * 1024 * 1024;
+
+const kayit = kayitci({
+  anahtar: function () { return 'galeri'; },
+  deger: function () { return medya; },
+  durumId: 'kayitDurum'
+});
+
+function boyutYazi(b) {
+  if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+
+function tarihKisa(z) {
+  return new Date(z).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function dosyaUrl(id) { return '/api/galeri/dosya?id=' + encodeURIComponent(id); }
+
+function ciz() {
+  const liste = el('liste');
+  liste.textContent = '';
+  const tur = el('filtre').value;
+  let goster = medya.filter(function (m) { return tur === 'hepsi' || m.tur === tur; });
+  goster = goster.slice().sort(function (a, b) {
+    return el('sira').value === 'eski' ? a.zaman - b.zaman : b.zaman - a.zaman;
+  });
+  goster.forEach(function (m) {
+    const kart = yeni('div', 'medya-karti');
+    if (m.tur === 'video') {
+      const v = yeni('video');
+      v.controls = true;
+      v.preload = 'metadata';
+      v.setAttribute('playsinline', '');
+      v.src = dosyaUrl(m.id);
+      kart.appendChild(v);
+    } else {
+      const a = yeni('a');
+      a.href = dosyaUrl(m.id);
+      a.target = '_blank';
+      a.rel = 'noopener';
+      const img = yeni('img');
+      img.loading = 'lazy';
+      img.alt = m.ad || 'Fotoğraf';
+      img.src = dosyaUrl(m.id);
+      a.appendChild(img);
+      kart.appendChild(a);
+    }
+    const ust = yeni('div', 'medya-ust');
+    const ad = yeni('input');
+    ad.value = m.ad || '';
+    ad.placeholder = 'İsim';
+    ad.setAttribute('aria-label', 'İsim');
+    ad.addEventListener('input', function () { m.ad = ad.value; kayit.isaretle(); });
+    const sil_ = yeni('button', 'ikincil kucuk tehlike', '✕');
+    sil_.setAttribute('aria-label', 'Sil');
+    sil_.addEventListener('click', function () { sileBasla(m); });
+    ust.appendChild(ad);
+    ust.appendChild(sil_);
+    const alt = yeni('div', 'medya-alt');
+    alt.appendChild(yeni('span', '', tarihKisa(m.zaman)));
+    alt.appendChild(yeni('span', '', (m.tur === 'video' ? 'Video' : 'Fotoğraf') + ', ' + boyutYazi(m.boyut || 0)));
+    kart.appendChild(ust);
+    kart.appendChild(alt);
+    liste.appendChild(kart);
+  });
+  const toplamBoyut = medya.reduce(function (t, m) { return t + (m.boyut || 0); }, 0);
+  el('toplam').textContent = medya.length + ' dosya, toplam ' + boyutYazi(toplamBoyut) + ' (ücretsiz sınır ' + boyutYazi(SINIR) + ')';
+  el('bos').textContent = medya.length === 0
+    ? 'Henüz bir şey eklemedin. İlk fotoğrafını veya videonu yukarıdan yükle.'
+    : (goster.length === 0 ? 'Bu türde dosya yok.' : '');
+}
+
+async function sileBasla(m) {
+  if (!confirm('"' + (m.ad || 'Bu dosya') + '" silinsin mi? Bu işlem geri alınamaz.')) return;
+  try {
+    const r = await fetch('/api/galeri/sil', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: m.id })
+    });
+    if (!r.ok) throw new Error('Silinemedi');
+    medya = medya.filter(function (x) { return x.id !== m.id; });
+    kayit.isaretle();
+    ciz();
+  } catch (e) {
+    durum('kayitDurum', 'Dosya silinemedi.');
+  }
+}
+
+function cubukYuzde(y) { el('cubuk').style.width = y + '%'; }
+function bekle(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+async function parcaYukle(id, uploadId, no, blob) {
+  for (let deneme = 1; deneme <= 3; deneme++) {
+    try {
+      const r = await fetch('/api/galeri/parca?id=' + encodeURIComponent(id) + '&uploadId=' + encodeURIComponent(uploadId) + '&no=' + no, {
+        method: 'PUT',
+        body: blob
+      });
+      if (r.ok) return await r.json();
+    } catch (e) { /* tekrar denenecek */ }
+    await bekle(1000 * deneme);
+  }
+  throw new Error('Parça yüklenemedi, bağlantını kontrol et.');
+}
+
+async function postJson(yol, veri) {
+  const r = await fetch(yol, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(veri)
+  });
+  if (!r.ok) {
+    let mesaj = 'Sunucu hatası';
+    try { const j = await r.json(); if (j.error) mesaj = j.error; } catch (e) { /* yoksay */ }
+    throw new Error(mesaj);
+  }
+  return r.json();
+}
+
+function kilitle(acik) {
+  yukleniyor = !acik;
+  ['dosya', 'ad', 'yukle'].forEach(function (id) { el(id).disabled = !acik; });
+}
+
+async function yukle() {
+  const f = el('dosya').files[0];
+  if (!f) { durum('yukleDurum', 'Önce bir dosya seç.'); return; }
+  const tur = f.type.indexOf('video/') === 0 ? 'video' : (f.type.indexOf('image/') === 0 ? 'foto' : '');
+  if (!tur) { durum('yukleDurum', 'Yalnızca fotoğraf ve video yükleyebilirsin.'); return; }
+  if (f.size === 0) { durum('yukleDurum', 'Dosya boş görünüyor.'); return; }
+  const kullanilan = medya.reduce(function (t, m) { return t + (m.boyut || 0); }, 0);
+  if (kullanilan + f.size > SINIR * 0.95) {
+    durum('yukleDurum', 'Ücretsiz depolama dolmak üzere. Eski bir dosyayı silip tekrar dene.');
+    return;
+  }
+  const ad = el('ad').value.trim() || f.name.replace(/\.[^.]+$/, '');
+  const id = yeniId();
+  let uploadId = null;
+  kilitle(false);
+  cubukYuzde(0);
+  el('yukleDurum').textContent = 'Yükleniyor, bu sayfayı kapatma...';
+  try {
+    const b = await postJson('/api/galeri/baslat', { id: id, tip: f.type, boyut: f.size });
+    uploadId = b.uploadId;
+    const adet = Math.max(1, Math.ceil(f.size / PARCA_BOYUTU));
+    const parcalar = [];
+    for (let i = 0; i < adet; i++) {
+      const blob = f.slice(i * PARCA_BOYUTU, Math.min(f.size, (i + 1) * PARCA_BOYUTU));
+      parcalar.push(await parcaYukle(id, uploadId, i + 1, blob));
+      cubukYuzde(Math.round((i + 1) * 100 / adet));
+      el('yukleDurum').textContent = 'Yükleniyor %' + Math.round((i + 1) * 100 / adet) + ', bu sayfayı kapatma...';
+    }
+    await postJson('/api/galeri/bitir', { id: id, uploadId: uploadId, parcalar: parcalar, tip: f.type, boyut: f.size });
+    medya.unshift({ id: id, ad: ad, tur: tur, tip: f.type, boyut: f.size, zaman: Date.now() });
+    kayit.isaretle();
+    el('dosya').value = '';
+    el('ad').value = '';
+    ciz();
+    el('yukleDurum').textContent = 'Yüklendi.';
+  } catch (e) {
+    if (uploadId) { try { await postJson('/api/galeri/iptal', { id: id, uploadId: uploadId }); } catch (x) { /* yoksay */ } }
+    el('yukleDurum').textContent = 'Yükleme başarısız: ' + e.message;
+  }
+  cubukYuzde(0);
+  kilitle(true);
+}
+
+el('yukle').addEventListener('click', yukle);
+el('dosya').addEventListener('change', function () {
+  const f = this.files[0];
+  if (f && !el('ad').value.trim()) el('ad').value = f.name.replace(/\.[^.]+$/, '');
+});
+el('filtre').addEventListener('change', ciz);
+el('sira').addEventListener('change', ciz);
+window.addEventListener('beforeunload', function (e) {
+  if (yukleniyor) { e.preventDefault(); e.returnValue = ''; }
+});
+
+async function yukleVeri() {
+  try {
+    const v = await oku('galeri');
+    medya = Array.isArray(v) ? v : [];
+    try {
+      const bilgi = await (await fetch('/api/galeri/bilgi')).json();
+      if (bilgi.sinir) SINIR = bilgi.sinir;
+    } catch (e) { /* varsayılan sınır kullanılır */ }
+    hazirOl();
+    ciz();
+  } catch (e) {
+    yukleHata('Galeri yüklenemedi. Sayfayı yenile.');
+  }
+}
+yukleVeri();
+</script>
+</body>
+</html>
