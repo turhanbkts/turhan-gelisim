@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notlar</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="notlar">
+<main>
+  <h1>Notlar</h1>
+  <p class="alt">Güne bağlı olmayan serbest notların. Ders notları için Derslerim sayfasını kullan.</p>
+
+  <section class="panel">
+    <textarea id="notlar" class="buyuk" data-kilit disabled placeholder="Notların..."></textarea>
+    <div class="durum" id="durum"></div>
+  </section>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const kayit = kayitci({
+  anahtar: function () { return 'notlar'; },
+  deger: function () { return el('notlar').value; },
+  durumId: 'durum'
+});
+
+el('notlar').addEventListener('input', function () { kayit.isaretle(); });
+
+async function yukle() {
+  try {
+    const v = await oku('notlar');
+    el('notlar').value = typeof v === 'string' ? v : '';
+    hazirOl();
+  } catch (e) {
+    yukleHata('Notlar yüklenemedi. Sayfayı yenile.');
+  }
+}
+yukle();
+</script>
+</body>
+</html>

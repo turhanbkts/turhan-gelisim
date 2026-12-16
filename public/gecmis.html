@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geçmiş</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="gecmis">
+<main>
+  <h1>Geçmiş</h1>
+  <p class="alt">Kaydettiğin tüm günler, en yeniden en eskiye doğru. Her gün gece 12'den sonra yeni bir gün başlar, önceki gün burada kalır.</p>
+
+  <div id="gecmisListe"></div>
+  <button class="ikincil" id="dahaFazla" style="display: none; width: 100%; margin-bottom: 20px">Daha eski günler</button>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const ALANLAR = ['plan', 'gunluk', 'spor', 'ingilizce'];
+const ETIKET = { plan: 'Plan', gunluk: 'Günlük', spor: 'Spor', ingilizce: 'İngilizce' };
+let gunListesi = [];
+let gunSira = 0;
+
+function gunKarti(tarih, doluAlanlar) {
+  const kart = yeni('div', 'gun');
+  kart.appendChild(yeni('h3', '', tarihYazi(tarih)));
+  doluAlanlar.forEach(function (a) {
+    kart.appendChild(yeni('small', '', ETIKET[a.alan]));
+    kart.appendChild(yeni('div', 'icerik', a.metin));
+  });
+  return kart;
+}
+
+async function yukleDahaFazla() {
+  const kutu = el('gecmisListe');
+  let eklenen = 0;
+  while (gunSira < gunListesi.length && eklenen < 10) {
+    const tarih = gunListesi[gunSira];
+    gunSira++;
+    const r = await fetch('/api/gun?tarih=' + encodeURIComponent(tarih));
+    if (!r.ok) throw new Error('Gün okunamadı');
+    const v = await r.json();
+    const dolu = [];
+    ALANLAR.forEach(function (alan) {
+      const metin = gunMetni(alan, v[alan]);
+      if (metin && metin.trim()) dolu.push({ alan: alan, metin: metin });
+    });
+    if (dolu.length === 0) continue;
+    kutu.appendChild(gunKarti(tarih, dolu));
+    eklenen++;
+  }
+  el('dahaFazla').style.display = gunSira < gunListesi.length ? 'block' : 'none';
+  if (kutu.children.length === 0) {
+    kutu.appendChild(yeni('p', 'soluk', 'Henüz kayıtlı gün yok. Gün planı, günlük, spor veya İngilizce sayfasına bir şey yazınca burada görünür.'));
+  }
+}
+
+el('dahaFazla').addEventListener('click', function () {
+  yukleDahaFazla().catch(function () { yukleHata('Günler yüklenemedi.'); });
+});
+
+async function baslat() {
+  try {
+    await hepsiniKaydet();
+    const r = await fetch('/api/gunler');
+    if (!r.ok) throw new Error('Liste okunamadı');
+    const j = await r.json();
+    gunListesi = j.gunler || [];
+    await yukleDahaFazla();
+  } catch (e) {
+    yukleHata('Geçmiş yüklenemedi. Sayfayı yenile.');
+  }
+}
+baslat();
+</script>
+</body>
+</html>

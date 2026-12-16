@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derslerim</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="dersler">
+<main>
+  <h1>Derslerim</h1>
+  <p class="alt">Dersini ekle, sonra o derse tıklayıp notlarını tut.</p>
+
+  <section class="panel">
+    <h2>Ders ekle</h2>
+    <div class="satir">
+      <input id="yAd" data-kilit disabled placeholder="Ders adı" style="flex: 2 1 220px">
+      <input id="yKod" data-kilit disabled placeholder="Ders kodu (isteğe bağlı)">
+      <input id="ySinav" type="date" data-kilit disabled class="dar" aria-label="Sınav tarihi (isteğe bağlı)">
+      <button id="dersEkle" data-kilit disabled class="dar">Dersi ekle</button>
+    </div>
+    <div class="durum" id="dersDurum"></div>
+  </section>
+
+  <h2 class="bolum">Dersler</h2>
+  <div class="ders-liste" id="dersListe"></div>
+
+  <section class="panel" id="detay" style="display: none; margin-top: 16px">
+    <div class="satir">
+      <input id="dAd" aria-label="Ders adı" style="flex: 2 1 220px; font-weight: 600">
+      <input id="dKod" aria-label="Ders kodu" placeholder="Ders kodu">
+      <input id="dSinav" type="date" class="dar" aria-label="Sınav tarihi">
+    </div>
+    <div class="satir-alt">
+      <span class="durum" id="kalan"></span>
+      <button class="ikincil kucuk tehlike dar" id="dersSil">Dersi sil</button>
+    </div>
+    <div class="satir">
+      <h2 class="dar">Notlar</h2>
+      <button class="dar" id="notEkle">Yeni not</button>
+      <span class="durum dar" id="notDurum"></span>
+    </div>
+    <div id="notListe" style="display: flex; flex-direction: column; gap: 12px"></div>
+  </section>
+  <p class="soluk" id="bosMesaj" style="margin-top: 12px"></p>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+let dersler = [];
+let secili = null;
+let notlar = [];
+
+const dersKayit = kayitci({
+  anahtar: function () { return 'dersler'; },
+  deger: function () { return dersler; },
+  durumId: 'dersDurum'
+});
+const notKayit = kayitci({
+  anahtar: function () { return 'ders-notlar:' + secili; },
+  deger: function () { return notlar; },
+  durumId: 'notDurum'
+});
+
+function seciliDers() {
+  return dersler.filter(function (d) { return d.id === secili; })[0] || null;
+}
+
+function kalanYazisi(sinav) {
+  if (!sinav) return '';
+  const fark = Math.round((new Date(sinav + 'T00:00:00') - new Date(bugunAnahtar() + 'T00:00:00')) / 86400000);
+  if (fark > 1) return 'Sınava ' + fark + ' gün kaldı';
+  if (fark === 1) return 'Sınav yarın';
+  if (fark === 0) return 'Sınav bugün';
+  return 'Sınav tarihi geçti';
+}
+
+function dersleriCiz() {
+  const liste = el('dersListe');
+  liste.textContent = '';
+  dersler.forEach(function (d) {
+    const b = yeni('button', d.id === secili ? 'secili' : '', d.ad);
+    const alt = [d.kod, kalanYazisi(d.sinav)].filter(Boolean).join(', ');
+    if (alt) b.appendChild(yeni('small', '', alt));
+    b.addEventListener('click', function () { dersSec(d.id); });
+    liste.appendChild(b);
+  });
+  el('bosMesaj').textContent = dersler.length === 0
+    ? 'Henüz ders eklemedin. Yukarıdan ilk dersini ekle.'
+    : (secili ? '' : 'Notlarını görmek için bir derse tıkla.');
+}
+
+function notlariCiz() {
+  const liste = el('notListe');
+  liste.textContent = '';
+  if (notlar.length === 0) {
+    liste.appendChild(yeni('div', 'durum', 'Bu ders için henüz not yok. Yeni not düğmesiyle başla.'));
+    return;
+  }
+  notlar.forEach(function (n) {
+    const kart = yeni('div', 'not-karti');
+    const ust = yeni('div', 'not-ust');
+    const baslik = yeni('input');
+    baslik.value = n.baslik || '';
+    baslik.placeholder = 'Not başlığı (örneğin konu adı)';
+    baslik.setAttribute('aria-label', 'Not başlığı');
+    baslik.addEventListener('input', function () { n.baslik = baslik.value; notKayit.isaretle(); });
+    const tarih = yeni('span', 'durum', n.tarih ? n.tarih.split('-').reverse().join('.') : '');
+    const sil_ = yeni('button', 'ikincil kucuk', '✕');
+    sil_.setAttribute('aria-label', 'Notu sil');
+    sil_.addEventListener('click', function () {
+      notlar = notlar.filter(function (x) { return x.id !== n.id; });
+      notlariCiz();
+      notKayit.isaretle();
+    });
+    ust.appendChild(baslik);
+    ust.appendChild(tarih);
+    ust.appendChild(sil_);
+    const metin = yeni('textarea');
+    metin.value = n.metin || '';
+    metin.placeholder = 'Notun...';
+    metin.setAttribute('aria-label', 'Not metni');
+    metin.addEventListener('input', function () { n.metin = metin.value; notKayit.isaretle(); });
+    kart.appendChild(ust);
+    kart.appendChild(metin);
+    liste.appendChild(kart);
+  });
+}
+
+async function dersSec(id) {
+  await notKayit.kaydet();
+  secili = id;
+  location.hash = id;
+  dersleriCiz();
+  const d = seciliDers();
+  if (!d) { el('detay').style.display = 'none'; return; }
+  el('dAd').value = d.ad || '';
+  el('dKod').value = d.kod || '';
+  el('dSinav').value = d.sinav || '';
+  el('kalan').textContent = kalanYazisi(d.sinav);
+  el('detay').style.display = 'flex';
+  notlar = [];
+  notlariCiz();
+  try {
+    const v = await oku('ders-notlar:' + id);
+    if (secili !== id) return;
+    notlar = Array.isArray(v) ? v : [];
+    notlariCiz();
+  } catch (e) {
+    yukleHata('Notlar yüklenemedi. Başka bir derse geçip geri dön veya sayfayı yenile.');
+  }
+}
+
+function dersEkle() {
+  const ad = el('yAd').value.trim();
+  if (!ad) { durum('dersDurum', 'Ders adını yaz.'); el('yAd').focus(); return; }
+  const ders = { id: yeniId(), ad: ad, kod: el('yKod').value.trim(), sinav: el('ySinav').value };
+  dersler.push(ders);
+  el('yAd').value = '';
+  el('yKod').value = '';
+  el('ySinav').value = '';
+  dersKayit.isaretle();
+  dersSec(ders.id);
+}
+el('dersEkle').addEventListener('click', dersEkle);
+el('yAd').addEventListener('keydown', function (e) { if (e.key === 'Enter') dersEkle(); });
+
+el('dAd').addEventListener('input', function () {
+  const d = seciliDers();
+  if (!d) return;
+  d.ad = this.value;
+  dersKayit.isaretle();
+  dersleriCiz();
+});
+el('dKod').addEventListener('input', function () {
+  const d = seciliDers();
+  if (!d) return;
+  d.kod = this.value;
+  dersKayit.isaretle();
+  dersleriCiz();
+});
+el('dSinav').addEventListener('change', function () {
+  const d = seciliDers();
+  if (!d) return;
+  d.sinav = this.value;
+  el('kalan').textContent = kalanYazisi(d.sinav);
+  dersKayit.isaretle();
+  dersleriCiz();
+});
+
+el('notEkle').addEventListener('click', function () {
+  if (!secili) return;
+  notlar.unshift({ id: yeniId(), baslik: '', metin: '', tarih: bugunAnahtar() });
+  notlariCiz();
+  notKayit.isaretle();
+  const ilk = document.querySelector('#notListe .not-ust input');
+  if (ilk) ilk.focus();
+});
+
+el('dersSil').addEventListener('click', async function () {
+  const d = seciliDers();
+  if (!d) return;
+  if (!confirm('"' + d.ad + '" dersi ve tüm notları silinsin mi? Bu işlem geri alınamaz.')) return;
+  clearTimeout(notKayit.zaman);
+  notKayit.kirli = false;
+  const id = d.id;
+  dersler = dersler.filter(function (x) { return x.id !== id; });
+  secili = null;
+  history.replaceState(null, '', location.pathname);
+  el('detay').style.display = 'none';
+  dersleriCiz();
+  dersKayit.isaretle();
+  try { await sil('ders-notlar:' + id); } catch (e) { durum('dersDurum', 'Notlar silinemedi, ders listeden kaldırıldı.'); }
+});
+
+async function yukle() {
+  try {
+    const v = await oku('dersler');
+    dersler = Array.isArray(v) ? v : [];
+    hazirOl();
+    dersleriCiz();
+    const h = location.hash.slice(1);
+    if (h && dersler.some(function (d) { return d.id === h; })) dersSec(h);
+  } catch (e) {
+    yukleHata('Dersler yüklenemedi. Sayfayı yenile.');
+  }
+}
+yukle();
+</script>
+</body>
+</html>

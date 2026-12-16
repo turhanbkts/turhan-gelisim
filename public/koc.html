@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hayat koçu</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="koc">
+<main>
+  <h1>Hayat koçu</h1>
+  <p class="alt">Hedeflerini yaz, sonra Gemini'den koçluk almak için istemi kopyala.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Hedeflerim</h2>
+      <textarea id="hedefler" class="buyuk" data-kilit disabled placeholder="Uzun vadeli hedeflerin neler? Bir yıl sonra nerede olmak istiyorsun?"></textarea>
+      <div class="durum" id="hedeflerDurum"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Bu hafta odağım</h2>
+      <textarea id="haftalik" data-kilit disabled placeholder="Bu hafta en çok neye odaklanacaksın?"></textarea>
+      <div class="durum" id="haftalikDurum"></div>
+
+      <h2>Koçluk istemi</h2>
+      <select id="tur" aria-label="Koçluk türü"></select>
+      <p class="soluk">İstem; hedeflerini, bu haftaki odağını ve bugünkü planını, sporunu, günlüğünü birleştirir. Kopyalayıp Gemini'ye yapıştır.</p>
+      <div class="satir">
+        <button id="istemKopyala" data-kilit disabled>Koçluk istemini kopyala</button>
+        <a class="dugme ikincil" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini'yi aç</a>
+      </div>
+      <div class="durum" id="istemDurum"></div>
+    </section>
+  </div>
+
+  <details style="margin-top: 20px">
+    <summary>Haftalık değerlendirme soruları</summary>
+    <ul>
+      <li>Bu hafta en çok gurur duyduğum şey neydi?</li>
+      <li>Planladığım şeylerin yüzde kaçını yaptım? Yapamadıklarımın ortak nedeni ne?</li>
+      <li>Hangi alışkanlık bana en çok yaradı, hangisi zaman kaybettirdi?</li>
+      <li>Önümüzdeki hafta tek bir şeyi değiştirebilsem ne olurdu?</li>
+      <li>İngilizce, ders ve spor için ayırdığım süreler hedeflerimle uyumlu mu?</li>
+    </ul>
+  </details>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const TURLER = {
+  gunluk: { ad: 'Günün değerlendirmesi', metin: 'Bugünü birlikte değerlendirelim. Ne iyi gitti, neyi geliştirebilirim? Yarın için en fazla 3 somut adım öner.' },
+  haftalik: { ad: 'Haftalık plan', metin: 'Hedeflerime uygun, gerçekçi bir haftalık plan çıkar. Plana ders, İngilizce ve spor için ayrı bloklar koy.' },
+  takildim: { ad: 'Takıldım, motivasyon lazım', metin: 'Şu an motivasyonum düşük ve takıldığım bir yer var. Önce bana 3 soru sor, sonra küçük ve uygulanabilir adımlar öner.' }
+};
+Object.keys(TURLER).forEach(function (k) {
+  const o = yeni('option', '', TURLER[k].ad);
+  o.value = k;
+  el('tur').appendChild(o);
+});
+
+const hedefKayit = kayitci({
+  anahtar: function () { return 'hedefler'; },
+  deger: function () { return el('hedefler').value; },
+  durumId: 'hedeflerDurum'
+});
+const haftaKayit = kayitci({
+  anahtar: function () { return 'haftalik-odak'; },
+  deger: function () { return el('haftalik').value; },
+  durumId: 'haftalikDurum'
+});
+el('hedefler').addEventListener('input', function () { hedefKayit.isaretle(); });
+el('haftalik').addEventListener('input', function () { haftaKayit.isaretle(); });
+
+let bugunVeri = { plan: '', spor: '', gunluk: '' };
+
+function istemKur() {
+  const parcalar = ['Bana hayat koçu gibi yardım et. Türkçe yanıt ver.'];
+  const hedef = el('hedefler').value.trim();
+  const hafta = el('haftalik').value.trim();
+  parcalar.push('Hedeflerim: ' + (hedef || 'henüz yazmadım'));
+  if (hafta) parcalar.push('Bu haftaki odağım: ' + hafta);
+  if (bugunVeri.plan) parcalar.push('Bugünkü planım:' + SATIR + bugunVeri.plan);
+  if (bugunVeri.spor) parcalar.push('Bugünkü sporum: ' + bugunVeri.spor);
+  if (bugunVeri.gunluk) parcalar.push('Bugünkü günlüğüm: ' + bugunVeri.gunluk);
+  parcalar.push(TURLER[el('tur').value].metin);
+  return parcalar.join(SATIR + SATIR);
+}
+
+el('istemKopyala').addEventListener('click', function () {
+  kopyala(istemKur(), 'istemDurum');
+});
+
+async function yukle() {
+  try {
+    const s = await Promise.all([
+      oku('hedefler'), oku('haftalik-odak'),
+      oku('plan:' + aktifGun), oku('spor:' + aktifGun), oku('gunluk:' + aktifGun)
+    ]);
+    el('hedefler').value = typeof s[0] === 'string' ? s[0] : '';
+    el('haftalik').value = typeof s[1] === 'string' ? s[1] : '';
+    bugunVeri.plan = gunMetni('plan', s[2]);
+    bugunVeri.spor = gunMetni('spor', s[3]);
+    bugunVeri.gunluk = gunMetni('gunluk', s[4]);
+    hazirOl();
+  } catch (e) {
+    yukleHata('Veriler yüklenemedi. Sayfayı yenile.');
+  }
+}
+yukle();
+</script>
+</body>
+</html>

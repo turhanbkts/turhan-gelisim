@@ -1,399 +1,83 @@
 <!DOCTYPE html>
-<html lang='tr'>
+<html lang="tr">
 <head>
-<meta charset='UTF-8'>
-<meta name='viewport' content='width=device-width, initial-scale=1'>
-<title></title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #000; color: #e8e8e8; font-family: system-ui, sans-serif; padding: 20px; }
-  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
-  #tarih { font-size: 18px; color: #aaa; }
-  #saat { font-size: 36px; font-weight: 600; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-  .panel { background: #111; border: 1px solid #262626; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .panel h2 { font-size: 16px; color: #7dd3fc; }
-  textarea, input, select { background: #1a1a1a; color: #e8e8e8; border: 1px solid #333; border-radius: 8px; padding: 10px; font-size: 14px; width: 100%; }
-  textarea { min-height: 120px; resize: vertical; }
-  button, a.dugme { background: #7dd3fc; color: #000; border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; text-align: center; }
-  button.ikincil, a.ikincil { background: #1f2937; color: #e8e8e8; }
-  button:hover, a.dugme:hover { opacity: .85; }
-  .satir { display: flex; gap: 8px; flex-wrap: wrap; }
-  .satir > * { flex: 1 1 140px; }
-  .durum { font-size: 12px; color: #6b7280; min-height: 14px; }
-  .bilgi { background: #1a1a1a; border-radius: 8px; padding: 12px; font-size: 15px; line-height: 1.5; }
-  .gun { background: #111; border: 1px solid #262626; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-  .gun h3 { font-size: 15px; color: #7dd3fc; margin-bottom: 4px; }
-  .gun small { color: #6b7280; display: block; margin-top: 10px; margin-bottom: 2px; }
-  .gun div { font-size: 14px; white-space: pre-wrap; }
-  #dahaFazla { width: 100%; margin-bottom: 20px; }
-</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turhan</title>
+<link rel="stylesheet" href="/ortak.css">
 </head>
-<body>
+<body data-sayfa="index">
+<main>
+  <h1>Merhaba Turhan</h1>
+  <p class="alt">Bugün neye odaklanıyorsun?</p>
 
-<header>
-  <div>
-    <div id='tarih'></div>
-    <div id='saat'></div>
+  <div class="grid">
+    <section class="panel">
+      <h2>Bugünün planı</h2>
+      <div id="planHedef" class="soluk"></div>
+      <div class="ilerleme"><div id="planCubuk"></div></div>
+      <div id="planOzet" class="soluk">Yükleniyor...</div>
+      <a class="dugme ikincil" href="/plan.html">Planı aç</a>
+    </section>
+
+    <section class="panel">
+      <h2>Günün mühendislik bilgisi</h2>
+      <div class="bilgi" id="bilgiMetin"></div>
+      <a class="dugme ikincil" href="/bilgi.html">Başka bilgilere bak</a>
+    </section>
   </div>
-  <button id='gecmisDugme' class='ikincil' onclick='gecmisDegistir()'>Geçmiş</button>
-</header>
 
-<div id='ana'>
-<div class='grid'>
+  <h2 class="bolum">Sayfalar</h2>
+  <div class="sayfalar" id="sayfalar"></div>
+</main>
 
-  <section class='panel'>
-    <h2>Gün planlayıcı</h2>
-    <textarea id='plan' placeholder='Bugün neler yapacaksın?'></textarea>
-    <div class='durum' id='planDurum'></div>
-  </section>
-
-  <section class='panel'>
-    <h2>Notlarım</h2>
-    <textarea id='notlar' placeholder='Notların...'></textarea>
-    <div class='durum' id='notlarDurum'></div>
-  </section>
-
-  <section class='panel'>
-    <h2>Günlük</h2>
-    <textarea id='gunluk' placeholder='Bugün nasıldım, neler oldu?'></textarea>
-    <div class='durum' id='gunlukDurum'></div>
-  </section>
-
-  <section class='panel'>
-    <h2>Spor</h2>
-    <textarea id='spor' placeholder='Bugün sporda neler yaptın veya yapacaksın?'></textarea>
-    <div class='durum' id='sporDurum'></div>
-  </section>
-
-  <section class='panel'>
-    <h2>İngilizce</h2>
-    <select id='istemSec'>
-      <option value='sohbet'>Günlük sohbet</option>
-      <option value='mulakat'>Mülakat pratiği</option>
-      <option value='kelime'>Mühendislik kelimeleri</option>
-      <option value='duzelt'>Cümle düzeltme</option>
-    </select>
-    <div class='satir'>
-      <button onclick='istemKopyala()'>İstemi kopyala</button>
-      <a class='dugme ikincil' href='https://gemini.google.com/app' target='_blank' rel='noopener'>Gemini'yi aç</a>
-    </div>
-    <div class='durum' id='istemDurum'></div>
-    <textarea id='ingilizce' placeholder='Bugün ne çalıştım? Yeni kelimeler, hatalarım...'></textarea>
-    <div class='durum' id='ingilizceDurum'></div>
-  </section>
-
-  <section class='panel'>
-    <h2>Günün mühendislik bilgisi</h2>
-    <div class='bilgi' id='bilgiMetin'></div>
-    <div class='durum' id='bilgiNo'></div>
-    <button class='ikincil' onclick='baskaBilgi()'>Başka bir bilgi</button>
-  </section>
-
-  <section class='panel'>
-    <h2>Hayat koçu</h2>
-    <textarea id='hedefler' placeholder='Hedeflerim...'></textarea>
-    <div class='durum' id='hedeflerDurum'></div>
-    <div class='satir'>
-      <button onclick='kocKopyala()'>Koçluk istemini kopyala</button>
-      <a class='dugme ikincil' href='https://gemini.google.com/app' target='_blank' rel='noopener'>Gemini'yi aç</a>
-    </div>
-    <div class='durum' id='kocDurum'></div>
-  </section>
-
-</div>
-</div>
-
-<section id='gecmis' style='display:none'>
-  <div id='gecmisListe'></div>
-  <button id='dahaFazla' class='ikincil' style='display:none' onclick='gecmisYukle()'>Daha eski günler</button>
-</section>
-
+<script src="/bilgiler.js"></script>
+<script src="/ortak.js"></script>
 <script>
-const GUNLUK = ['plan', 'gunluk', 'spor', 'ingilizce'];
-const GENEL = ['notlar', 'hedefler'];
-const ETIKET = { plan: 'Plan', gunluk: 'Günlük', spor: 'Spor', ingilizce: 'İngilizce' };
-const SATIR = String.fromCharCode(10);
-
-const ISTEMLER = {
-  sohbet: 'I want to practice English. My level is between beginner and intermediate. Talk to me in short, simple sentences and ask me one question at a time. After each answer of mine, briefly correct my mistakes (explain in Turkish), then continue the conversation. Start by asking me about my day.',
-  mulakat: 'Be my interviewer for a mechanical engineer job in the USA. Ask one question at a time in simple English. After each of my answers, give me feedback in Turkish about my grammar and word choice, and show me a better version of my answer.',
-  kelime: 'Teach me 5 new English words about mechanical engineering. For each word give the Turkish meaning and a simple example sentence, then quiz me with short questions.',
-  duzelt: 'I will write English sentences. Correct them, explain my mistakes briefly in Turkish, and give me a better version of each sentence.'
-};
-
-const BILGILER = [
-  'Carnot verimi: iki sıcaklık arasında çalışan hiçbir ısı makinesi η = 1 - T_soğuk / T_sıcak değerini geçemez. Sıcaklıkları Kelvin ile yazmayı unutma.',
-  'Termodinamiğin birinci yasası: kapalı bir sistemde iç enerji değişimi, sisteme giren ısı ile sistemin yaptığı işin farkına eşittir (ΔU = Q - W).',
-  'Reynolds sayısı Re = ρVD/μ borudaki akışın türünü belirler: yaklaşık 2300 altında akış laminer, 4000 üstünde türbülanslıdır, arası geçiş bölgesidir.',
-  'Bernoulli denklemi: sürtünmesiz, sıkıştırılamaz ve daimi akışta bir akım çizgisi boyunca P + ½ρV² + ρgz sabittir. Hız artınca basınç düşer.',
-  'Elastisite modülü çelikte yaklaşık 200 GPa, alüminyumda yaklaşık 70 GPa. Aynı yük ve aynı kesitte alüminyum parça çelikten yaklaşık üç kat fazla uzar.',
-  'Çeliklerde yorulma sınırı, çekme dayanımının kabaca yarısıdır (çekme dayanımı 1400 MPa altındayken). Bu yüzden dalgalı yük altındaki parçalar statik dayanımın çok altında kırılabilir.',
-  'Von Mises gerilmesi, çok eksenli gerilme durumunu tek bir eşdeğer gerilmeye çevirir. Bu değer akma dayanımına ulaşınca sünek malzeme akmaya başlar.',
-  'Rulmanlarda L10 ömrü, aynı rulmanlardan oluşan bir grubun yüzde doksanının hasar görmeden tamamladığı ömürdür.',
-  'Dişlilerin birbirine geçmesi için modüllerinin aynı olması gerekir. Modül m = d / z, yani adım dairesi çapının diş sayısına oranıdır.',
-  'Euler burkulma yükü P = π²EI / (KL)² formülüyle bulunur. Narin bir kolon, malzeme akmadan çok önce burkulma ile göçebilir.',
-  'Fourier ısı iletimi: q = -kA dT/dx. Bakırın ısıl iletkenliği yaklaşık 400 W/mK, karbonlu çeliğin yaklaşık 50 W/mK, havanın yaklaşık 0,026 W/mK.',
-  'Yalıtım malzemeleri havayı küçük gözeneklerde hapsederek çalışır. Hava iyi bir yalıtkandır ama hareket edince konveksiyon başlar, o yüzden hareketini engellemek gerekir.',
-  'Soğutma çevriminin dört ana parçası: kompresör, kondenser, genleşme valfi ve evaporatör. Performans katsayısı COP = soğutma yükü / kompresör işi.',
-  'Rankine çevrimi buharlı santrallerin temelidir. Kazan basıncını yükseltmek veya yoğuşturucu basıncını düşürmek çevrim verimini artırır.',
-  'Otto çevriminin verimi η = 1 - 1 / r^(k-1) formülüyle sıkıştırma oranına bağlıdır. Benzinli motorlarda vuruntu oranı sınırlar, dizelde sadece hava sıkıştırıldığı için oran daha yüksek olabilir.',
-  'Paslanmaz çelikte en az yaklaşık yüzde 10,5 krom bulunur. Krom yüzeyde ince bir oksit tabakası oluşturur ve paslanmayı engeller.',
-  'Anodizasyon alüminyumun doğal oksit tabakasını kalınlaştırır. Böylece yüzey hem daha sert hem de korozyona daha dayanıklı olur.',
-  'Sürünme (creep), yüksek sıcaklıkta sabit yük altındaki malzemenin zamanla yavaşça uzamasıdır. Türbin kanatlarının tasarımında kritik bir konudur.',
-  'Poisson oranı, çekmede enine daralmanın boyuna uzamaya oranıdır. Çelikte yaklaşık 0,3 değerindedir.',
-  'Gerilme yığılması: delik, çentik ve keskin köşeler gerilmeyi yerel olarak artırır. Çekilen geniş bir plakadaki dairesel deliğin kenarında gerilme nominal değerin yaklaşık üç katına çıkar.',
-  'Tolerans gösteriminde H7/g6 gibi ifadelerde büyük harf deliği, küçük harf mili gösterir. Sayı ise tolerans derecesidir.',
-  'Konveksiyonla ısı geçişi q = hA(Ts - T∞) ile hesaplanır. Havada doğal konveksiyon için h kabaca 5-25 W/m²K civarındadır, zorlanmış konveksiyonda çok daha yüksektir.',
-  'Pompa girişinde basınç sıvının buhar basıncının altına düşerse kabarcıklar oluşur ve çökerken pervaneyi aşındırır. Buna kavitasyon denir, NPSH ile kontrol edilir.',
-  'Pascal ilkesi: kapalı sıvıya uygulanan basınç her yöne aynen iletilir. Hidrolik pres bu yüzden kuvveti alan oranında büyütür: F2 / F1 = A2 / A1.',
-  'Mohr çemberi bir noktadaki gerilme durumunun dönüşümünü grafikle gösterir. Asal gerilmeler çemberin yatay eksenle kestiği noktalardır.',
-  'Aynı ağırlıkta, boş (boru kesitli) bir mil dolu milden daha büyük burulma rijitliği verir, çünkü burulmada kesme gerilmesi τ = Tr / J merkezden uzaklaştıkça artar ve malzeme en çok dışta işe yarar.',
-  'Eğilme gerilmesi σ = My / I formülüyle bulunur. I profillerin malzemeyi tarafsız eksenden uzağa yerleştirmesi, atalet momentini artırıp aynı ağırlıkta çok daha rijit kiriş elde etmek içindir.',
-  'Mil gücü: P (kW) = T (Nm) x n (dev/dk) / 9549. Aynı güçte devir düşerse tork artar.',
-  'Bir beygir gücü (hp) yaklaşık 745,7 W, metrik beygir gücü (PS) yaklaşık 735,5 W eder.',
-  'Talaşlı imalatta kesme hızı arttıkça takım ömrü kısalır. Taylor denklemi bu ilişkiyi V x T^n = C olarak ifade eder.',
-  'CNC programlamada G kodları hareketi, M kodları yardımcı işlevleri yönetir. G00 hızlı konumlama, G01 doğrusal ilerleme, M03 ise iş milini saat yönünde döndürür.',
-  'TIG kaynağında tungsten elektrot ve argon gibi bir koruyucu gaz kullanılır. İnce saclarda ve paslanmaz çelikte temiz bir dikiş verir.',
-  'Çeliğe su vermek sertliği artırır ama kırılganlaştırır. Menevişleme (temperleme) sertliği biraz düşürüp tokluğu artırır.',
-  'Sonlu elemanlar analizinde ağ inceldikçe sonuç gerçeğe yaklaşır. Gerilme yığılması bölgelerinde ağı sıklaştırmak ve sonucun ağdan bağımsız olduğunu doğrulamak gerekir.',
-  'Mach sayısı Ma = V / c. Havada 20 °C sıcaklıkta ses hızı yaklaşık 343 m/s olur.',
-  'Statik sürtünme katsayısı genellikle kinetik sürtünme katsayısından büyüktür. Bu yüzden bir cismi hareket ettirmek, hareket halindeyken itmekten daha zordur.',
-  'Bir sistem doğal frekansında zorlanırsa rezonans olur ve genlik hızla büyür. Bu yüzden makinelerin çalışma devri doğal frekanslardan uzak seçilir.',
-  'Yalıtılmış bir sistemde entropi azalmaz. Tersinmezlikler entropi üretir ve elde edilebilecek işi azaltır.',
-  'Karşı akışlı ısı değiştirici, aynı yüzey alanında paralel akışlı olandan daha fazla ısı geçişi sağlar, çünkü iki akışkan arasındaki sıcaklık farkı boyunca daha dengeli kalır.',
-  'Birim kontrolü hataları yakalamanın en hızlı yoludur: bir denklemin her teriminin birimi aynı olmalıdır.',
-  'Güvenlik katsayısı, parçanın dayanımının gerçek gerilmeye oranıdır. Yük ve malzeme belirsizliği arttıkça daha yüksek seçilir.',
-  'Ön yüklü cıvata bağlantısında cıvata yay gibi gerilir ve parçaları birbirine bastırır. Dış yükün büyük kısmını birleşen parçalar taşır, bu da cıvatanın yorulmasını azaltır.',
-  'Süreklilik denklemi: sıkıştırılamaz akışta A x V sabittir. Boru kesiti daralınca hız artar.',
-  'İdeal gaz denklemi PV = mRT. Hava için gaz sabiti R yaklaşık 0,287 kJ/kg·K.',
-  'Suyun özgül ısısı yaklaşık 4,18 kJ/kg·K. Bu yüksek değer sayesinde su çok iyi bir soğutma akışkanıdır.'
+const SAYFALAR = [
+  ['/plan.html', 'Gün planı', 'Görevler, öncelikler ve gün sonu değerlendirmesi'],
+  ['/gunluk.html', 'Günlük', 'Bugün nasıldı, neler oldu'],
+  ['/spor.html', 'Spor', 'Antrenman kaydı ve haftalık özet'],
+  ['/ingilizce.html', 'İngilizce', 'Gemini ile pratik, kelime defteri, bilgi ve tavsiyeler'],
+  ['/bilgi.html', 'Mühendislik', 'Her güne bir mühendislik bilgisi, 365 bilgi'],
+  ['/dersler.html', 'Derslerim', 'Dersleri ekle, her ders için not tut'],
+  ['/koc.html', 'Hayat koçu', 'Hedeflerin ve koçluk istemi'],
+  ['/gecmis.html', 'Geçmiş', 'Önceki tüm günler'],
+  ['/notlar.html', 'Notlar', 'Serbest notların']
 ];
 
-function bugunAnahtar() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-}
-
-let aktifGun = bugunAnahtar();
-let gecisteMi = false;
-let bilgiKaydirma = 0;
-const kirli = {};
-const zamanlayici = {};
-
-function saatiGuncelle() {
-  const d = new Date();
-  document.getElementById('tarih').textContent = d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  document.getElementById('saat').textContent = d.toLocaleTimeString('tr-TR');
-}
-saatiGuncelle();
-setInterval(saatiGuncelle, 1000);
-
-function durum(id, metin) {
-  const el = document.getElementById(id);
-  el.textContent = metin;
-  setTimeout(() => (el.textContent = ''), 3000);
-}
-
-async function oku(key) {
-  const r = await fetch('/api/get?key=' + encodeURIComponent(key));
-  const j = await r.json();
-  return j.value;
-}
-
-async function yaz(key, value) {
-  const r = await fetch('/api/set', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key: key, value: value }),
-    keepalive: true,
-  });
-  if (!r.ok) throw new Error('Kayit hatasi');
-}
-
-function anahtarBul(id, gun) {
-  return GUNLUK.indexOf(id) >= 0 ? id + ':' + gun : id;
-}
-
-async function kaydet(id, gun) {
-  clearTimeout(zamanlayici[id]);
-  if (!kirli[id]) return;
-  kirli[id] = false;
-  const deger = document.getElementById(id).value;
-  try {
-    await yaz(anahtarBul(id, gun), deger);
-    durum(id + 'Durum', 'Kaydedildi');
-  } catch (e) {
-    kirli[id] = true;
-    durum(id + 'Durum', 'Kaydedilemedi');
-  }
-}
-
-async function hepsiniKaydet() {
-  for (const id of GUNLUK.concat(GENEL)) {
-    await kaydet(id, aktifGun);
-  }
-}
-
-for (const id of GUNLUK.concat(GENEL)) {
-  document.getElementById(id).addEventListener('input', function () {
-    kirli[id] = true;
-    clearTimeout(zamanlayici[id]);
-    const gun = aktifGun;
-    zamanlayici[id] = setTimeout(function () { kaydet(id, gun); }, 800);
-  });
-}
-
-async function gunuYukle() {
-  const degerler = await Promise.all(GUNLUK.map(function (id) { return oku(id + ':' + aktifGun); }));
-  GUNLUK.forEach(function (id, i) {
-    document.getElementById(id).value = degerler[i] || '';
-  });
-}
-
-async function genelYukle() {
-  const degerler = await Promise.all(GENEL.map(function (id) { return oku(id); }));
-  GENEL.forEach(function (id, i) {
-    document.getElementById(id).value = degerler[i] || '';
-  });
-}
-
-async function gunuKontrolEt() {
-  if (gecisteMi || bugunAnahtar() === aktifGun) return;
-  gecisteMi = true;
-  try {
-    await hepsiniKaydet();
-    if (GUNLUK.some(function (id) { return kirli[id]; })) return;
-    aktifGun = bugunAnahtar();
-    bilgiKaydirma = 0;
-    bilgiGoster();
-    await gunuYukle();
-  } finally {
-    gecisteMi = false;
-  }
-}
-
-function gunNumarasi() {
-  const d = new Date();
-  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
-}
+SAYFALAR.forEach(function (s) {
+  const a = yeni('a');
+  a.href = s[0];
+  a.appendChild(yeni('h3', '', s[1]));
+  a.appendChild(yeni('p', '', s[2]));
+  el('sayfalar').appendChild(a);
+});
 
 function bilgiGoster() {
-  const n = BILGILER.length;
-  const i = (gunNumarasi() + bilgiKaydirma) % n;
-  document.getElementById('bilgiMetin').textContent = BILGILER[i];
-  document.getElementById('bilgiNo').textContent = 'Bilgi ' + (i + 1) + ' / ' + n;
+  const i = bilgiIndeksi(yilinGunu(new Date()), BILGILER.length);
+  el('bilgiMetin').textContent = BILGILER[i];
 }
-
-function baskaBilgi() {
-  bilgiKaydirma++;
-  bilgiGoster();
-}
-
-async function kopyala(metin, durumId) {
-  try {
-    await navigator.clipboard.writeText(metin);
-    durum(durumId, 'Kopyalandı, Gemini sayfasına yapıştır');
-  } catch (e) {
-    durum(durumId, 'Kopyalanamadı');
-  }
-}
-
-function istemKopyala() {
-  kopyala(ISTEMLER[document.getElementById('istemSec').value], 'istemDurum');
-}
-
-function kocKopyala() {
-  const bolumler = [
-    'Bana hayat koçu gibi yardım et. Türkçe yanıt ver.',
-    'Hedeflerim: ' + (document.getElementById('hedefler').value || 'henüz yazmadım'),
-    'Bugünkü planım: ' + (document.getElementById('plan').value || '-'),
-    'Bugünkü sporum: ' + (document.getElementById('spor').value || '-'),
-    'Günlüğüm: ' + (document.getElementById('gunluk').value || '-'),
-    'Bunlara bakarak dürüst ve uygulanabilir geri bildirim ver ve bugün için en fazla 3 somut adım öner.'
-  ];
-  kopyala(bolumler.join(SATIR), 'kocDurum');
-}
-
-function tarihYazi(tarih) {
-  const d = new Date(tarih + 'T00:00:00');
-  return d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function gunKarti(tarih, v, dolu) {
-  const kart = document.createElement('div');
-  kart.className = 'gun';
-  const baslik = document.createElement('h3');
-  baslik.textContent = tarihYazi(tarih);
-  kart.appendChild(baslik);
-  dolu.forEach(function (alan) {
-    const etiket = document.createElement('small');
-    etiket.textContent = ETIKET[alan];
-    const metin = document.createElement('div');
-    metin.textContent = v[alan];
-    kart.appendChild(etiket);
-    kart.appendChild(metin);
-  });
-  return kart;
-}
-
-let gecmisAcik = false;
-let gunListesi = [];
-let gunSira = 0;
-
-async function gecmisYukle() {
-  const kutu = document.getElementById('gecmisListe');
-  let eklenen = 0;
-  while (gunSira < gunListesi.length && eklenen < 10) {
-    const tarih = gunListesi[gunSira];
-    gunSira++;
-    const r = await fetch('/api/gun?tarih=' + encodeURIComponent(tarih));
-    const v = await r.json();
-    const dolu = GUNLUK.filter(function (a) { return v[a] && v[a].trim(); });
-    if (dolu.length === 0) continue;
-    kutu.appendChild(gunKarti(tarih, v, dolu));
-    eklenen++;
-  }
-  document.getElementById('dahaFazla').style.display = gunSira < gunListesi.length ? 'block' : 'none';
-  if (kutu.children.length === 0) kutu.textContent = 'Henüz kayıtlı gün yok.';
-}
-
-async function gecmisDegistir() {
-  const dugme = document.getElementById('gecmisDugme');
-  if (gecmisAcik) {
-    gecmisAcik = false;
-    document.getElementById('gecmis').style.display = 'none';
-    document.getElementById('ana').style.display = 'block';
-    dugme.textContent = 'Geçmiş';
-    return;
-  }
-  gecmisAcik = true;
-  await hepsiniKaydet();
-  document.getElementById('ana').style.display = 'none';
-  document.getElementById('gecmis').style.display = 'block';
-  dugme.textContent = 'Geri dön';
-  document.getElementById('gecmisListe').innerHTML = '';
-  const r = await fetch('/api/gunler');
-  const j = await r.json();
-  gunListesi = j.gunler;
-  gunSira = 0;
-  await gecmisYukle();
-}
-
-async function baslat() {
-  try {
-    await Promise.all([gunuYukle(), genelYukle()]);
-  } catch (e) {}
-}
-
 bilgiGoster();
-baslat();
-setInterval(gunuKontrolEt, 5000);
-setInterval(hepsiniKaydet, 15000);
-document.addEventListener('visibilitychange', function () {
-  if (document.hidden) hepsiniKaydet();
-});
+
+async function planOzeti() {
+  try {
+    const v = await oku('plan:' + aktifGun);
+    if (!v || typeof v !== 'object' || !Array.isArray(v.gorevler) || v.gorevler.length === 0) {
+      el('planOzet').textContent = 'Bugün için henüz görev eklemedin.';
+      if (v && v.hedef) el('planHedef').textContent = 'Hedef: ' + v.hedef;
+      return;
+    }
+    const toplam = v.gorevler.length;
+    const biten = v.gorevler.filter(function (g) { return g.yapildi; }).length;
+    el('planOzet').textContent = biten + ' / ' + toplam + ' görev tamamlandı';
+    el('planCubuk').style.width = Math.round(biten * 100 / toplam) + '%';
+    if (v.hedef) el('planHedef').textContent = 'Hedef: ' + v.hedef;
+  } catch (e) {
+    el('planOzet').textContent = 'Plan yüklenemedi.';
+  }
+}
+planOzeti();
 </script>
 </body>
 </html>

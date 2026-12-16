@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spor</title>
+<link rel="stylesheet" href="/ortak.css">
+</head>
+<body data-sayfa="spor">
+<main>
+  <h1>Spor</h1>
+  <p class="alt" id="gunBasligi"></p>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Bugünkü antrenman</h2>
+      <select id="tur" data-kilit disabled aria-label="Antrenman türü"></select>
+      <input id="sure" type="number" min="0" max="600" data-kilit disabled placeholder="Süre (dakika)">
+      <textarea id="metin" data-kilit disabled placeholder="Neler yaptın veya yapacaksın? Hareketler, set ve tekrarlar, mesafe, nasıl hissettin..."></textarea>
+      <div class="durum" id="durum"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Son 7 gün</h2>
+      <div id="haftaOzet" class="soluk">Yükleniyor...</div>
+      <div id="haftaListe"></div>
+    </section>
+  </div>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const TURLER = ['Ağırlık antrenmanı', 'Koşu', 'Yürüyüş', 'Bisiklet', 'Yüzme', 'Tenis', 'Futbol', 'Esneme / yoga', 'Diğer'];
+let spor = { tur: '', sure: '', metin: '' };
+
+el('gunBasligi').textContent = tarihYazi(aktifGun);
+
+const kayit = kayitci({
+  anahtar: function () { return 'spor:' + aktifGun; },
+  deger: function () { return spor; },
+  durumId: 'durum'
+});
+
+(function () {
+  const bos = yeni('option', '', 'Antrenman türü'); bos.value = ''; el('tur').appendChild(bos);
+  TURLER.forEach(function (t) { const o = yeni('option', '', t); o.value = t; el('tur').appendChild(o); });
+})();
+
+el('tur').addEventListener('change', function () { spor.tur = this.value; kayit.isaretle(); });
+el('sure').addEventListener('input', function () { spor.sure = this.value; kayit.isaretle(); });
+el('metin').addEventListener('input', function () { spor.metin = this.value; kayit.isaretle(); });
+
+function sporVarMi(v) {
+  if (!v) return false;
+  if (typeof v === 'string') return v.trim() !== '';
+  return !!(v.tur || v.sure || (v.metin && v.metin.trim()));
+}
+
+async function haftaOzeti() {
+  try {
+    const gunler = sonGunler(7);
+    const veriler = await Promise.all(gunler.map(function (g) { return oku('spor:' + g); }));
+    let gunSayisi = 0;
+    let dakika = 0;
+    const liste = el('haftaListe');
+    liste.textContent = '';
+    veriler.forEach(function (v, i) {
+      const var_ = sporVarMi(v);
+      if (var_) {
+        gunSayisi++;
+        if (v && typeof v === 'object' && Number(v.sure) > 0) dakika += Number(v.sure);
+      }
+      const satir = yeni('div', 'gorev');
+      satir.appendChild(yeni('span', 'saat-etiket', gunler[i].slice(5)));
+      const ozet = var_ ? gunMetni('spor', v).split(SATIR)[0] : 'Kayıt yok';
+      satir.appendChild(yeni('span', var_ ? 'metin' : 'metin soluk', ozet));
+      liste.appendChild(satir);
+    });
+    el('haftaOzet').textContent = gunSayisi + ' gün spor, toplam ' + dakika + ' dakika';
+  } catch (e) {
+    el('haftaOzet').textContent = 'Özet yüklenemedi.';
+  }
+}
+
+async function yukle() {
+  try {
+    const v = await oku('spor:' + aktifGun);
+    if (typeof v === 'string' && v) spor.metin = v;
+    else if (v && typeof v === 'object') spor = Object.assign(spor, v);
+    el('tur').value = spor.tur || '';
+    el('sure').value = spor.sure || '';
+    el('metin').value = spor.metin || '';
+    hazirOl();
+    haftaOzeti();
+  } catch (e) {
+    yukleHata('Spor kaydı yüklenemedi. Sayfayı yenile.');
+  }
+}
+yukle();
+</script>
+</body>
+</html>
