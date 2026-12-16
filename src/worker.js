@@ -22,6 +22,13 @@ export default {
       return json({ ok: true });
     }
 
+    if (url.pathname === '/api/sil' && request.method === 'POST') {
+      const body = await request.json();
+      if (!body.key) return json({ error: 'key yok' }, 400);
+      await env.DATA.delete(body.key);
+      return json({ ok: true });
+    }
+
     if (url.pathname === '/api/gun') {
       const tarih = url.searchParams.get('tarih');
       if (!tarih) return json({ error: 'tarih yok' }, 400);
