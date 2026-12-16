@@ -9,6 +9,7 @@ const MENU = [
   ['/ingilizce.html', 'İngilizce', 'ingilizce'],
   ['/bilgi.html', 'Mühendislik', 'bilgi'],
   ['/dersler.html', 'Derslerim', 'dersler'],
+  ['/galeri.html', 'Galeri', 'galeri'],
   ['/koc.html', 'Hayat koçu', 'koc'],
   ['/gecmis.html', 'Geçmiş', 'gecmis'],
   ['/notlar.html', 'Notlar', 'notlar']
