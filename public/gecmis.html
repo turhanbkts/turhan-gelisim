@@ -9,7 +9,7 @@
 <body data-sayfa="gecmis">
 <main>
   <h1>Geçmiş</h1>
-  <p class="alt">Kaydettiğin tüm günler, en yeniden en eskiye doğru. Her gün gece 12'den sonra yeni bir gün başlar, önceki gün burada kalır.</p>
+  <p class="alt">Kaydettiğin tüm günler, en yeniden en eskiye doğru. Her gün gece 12'den sonra yeni bir gün başlar, önceki gün burada kalır. Bir günü değiştirmek için ilgili bölümdeki düzenle bağlantısına tıkla.</p>
 
   <div id="gecmisListe"></div>
   <button class="ikincil" id="dahaFazla" style="display: none; width: 100%; margin-bottom: 20px">Daha eski günler</button>
@@ -19,6 +19,7 @@
 <script>
 const ALANLAR = ['plan', 'gunluk', 'spor', 'ingilizce'];
 const ETIKET = { plan: 'Plan', gunluk: 'Günlük', spor: 'Spor', ingilizce: 'İngilizce' };
+const SAYFA = { plan: '/plan.html', gunluk: '/gunluk.html', spor: '/spor.html', ingilizce: '/ingilizce.html' };
 let gunListesi = [];
 let gunSira = 0;
 
@@ -26,7 +27,11 @@ function gunKarti(tarih, doluAlanlar) {
   const kart = yeni('div', 'gun');
   kart.appendChild(yeni('h3', '', tarihYazi(tarih)));
   doluAlanlar.forEach(function (a) {
-    kart.appendChild(yeni('small', '', ETIKET[a.alan]));
+    const etiket = yeni('small', '', ETIKET[a.alan] + ' ');
+    const duzenle = yeni('a', '', 'düzenle');
+    duzenle.href = SAYFA[a.alan] + '?gun=' + encodeURIComponent(tarih);
+    etiket.appendChild(duzenle);
+    kart.appendChild(etiket);
     kart.appendChild(yeni('div', 'icerik', a.metin));
   });
   return kart;

@@ -55,7 +55,14 @@ function yilinGunu(d) {
 }
 function bilgiIndeksi(gun, n) { return ((gun - 1) * 37) % n; }
 
-let aktifGun = bugunAnahtar();
+// Adreste ?gun=YYYY-AA-GG varsa o günün kaydı açılır (yalnızca bugün ve geçmiş günler)
+function gunSec() {
+  const g = new URLSearchParams(location.search).get('gun');
+  if (g && /^\d{4}-\d{2}-\d{2}$/.test(g) && g <= bugunAnahtar()) return g;
+  return bugunAnahtar();
+}
+let aktifGun = gunSec();
+const ACILIS_GUNU = bugunAnahtar();
 let VERI_HAZIR = false;
 
 /* Üst bölüm: tarih, saat ve menü */
@@ -184,7 +191,8 @@ function hepsiniKaydet() {
 }
 
 async function gunuKontrolEt() {
-  if (bugunAnahtar() === aktifGun) return;
+  // Yalnızca bugünü açıkken gece yarısı geçerse sayfa yeni güne geçer
+  if (aktifGun !== ACILIS_GUNU || bugunAnahtar() === ACILIS_GUNU) return;
   await hepsiniKaydet();
   if (KAYITCILAR.some(function (k) { return k.kirli; })) return;
   location.reload();
@@ -237,3 +245,49 @@ function gunMetni(alan, v) {
   }
   return s.join(SATIR);
 }
+
+/* Gün seçici: önceki günlere dönüp kaydı değiştirmek için */
+const GUN_SAYFALARI = ['plan', 'gunluk', 'spor', 'ingilizce'];
+
+function gunSeciciKur() {
+  const baslik = el('gunBasligi');
+  if (!baslik || GUN_SAYFALARI.indexOf(document.body.getAttribute('data-sayfa')) < 0) return;
+  const bugun = bugunAnahtar();
+
+  function git(g) {
+    hepsiniKaydet().then(function () {
+      location.href = location.pathname + (g === bugun ? '' : '?gun=' + encodeURIComponent(g));
+    });
+  }
+
+  const kutu = yeni('div', 'satir gun-secici');
+  kutu.style.marginBottom = '16px';
+  const onceki = yeni('button', 'ikincil dar', 'Önceki gün');
+  onceki.addEventListener('click', function () { git(gunKaydir(aktifGun, -1)); });
+  const tarih = yeni('input', 'dar');
+  tarih.type = 'date';
+  tarih.value = aktifGun;
+  tarih.max = bugun;
+  tarih.setAttribute('aria-label', 'Gün seç');
+  tarih.addEventListener('change', function () {
+    if (tarih.value && tarih.value <= bugun) git(tarih.value);
+  });
+  const sonraki = yeni('button', 'ikincil dar', 'Sonraki gün');
+  sonraki.disabled = aktifGun >= bugun;
+  sonraki.addEventListener('click', function () { git(gunKaydir(aktifGun, 1)); });
+  const bugunDugme = yeni('button', 'ikincil dar', 'Bugün');
+  bugunDugme.disabled = aktifGun === bugun;
+  bugunDugme.addEventListener('click', function () { git(bugun); });
+  kutu.appendChild(onceki);
+  kutu.appendChild(tarih);
+  kutu.appendChild(sonraki);
+  kutu.appendChild(bugunDugme);
+  const ref = baslik.nextElementSibling && baslik.nextElementSibling.classList.contains('durum') ? baslik : baslik;
+  ref.insertAdjacentElement('afterend', kutu);
+  if (aktifGun !== bugun) {
+    const uyari = yeni('div', 'durum', 'Geçmiş bir günü düzenliyorsun. Değişiklikler o güne kaydedilir.');
+    uyari.style.color = 'var(--vurgu)';
+    kutu.insertAdjacentElement('afterend', uyari);
+  }
+}
+gunSeciciKur();
