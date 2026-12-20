@@ -4,6 +4,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // --- Sifre kilidi ---
+    const kilit = await kilitKontrol(request, env, url);
+    if (kilit) return kilit;
+
     if (!url.pathname.startsWith('/api/')) {
       return env.ASSETS.fetch(request);
     }
@@ -252,5 +256,106 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status: status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+}
+// ================== SIFRE KILIDI ==================
+// Sifre koda yazilmaz; Cloudflare'de "SIFRE" adli gizli degiskende (secret) durur.
+const CEREZ = 'giris';
+const CEREZ_SURE = 30 * 24 * 60 * 60; // 30 gun
+const MAKS_DENEME = 10;               // 15 dakikada en fazla 10 yanlis deneme
+
+async function sha256(metin) {
+  const veri = new TextEncoder().encode(metin);
+  const ozet = await crypto.subtle.digest('SHA-256', veri);
+  return Array.from(new Uint8Array(ozet)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function jetonUret(env) {
+  return sha256('turhan-gelisim-giris:' + env.SIFRE);
+}
+
+function cerezOku(request, ad) {
+  const c = request.headers.get('Cookie') || '';
+  for (const parca of c.split(';')) {
+    const [k, ...v] = parca.trim().split('=');
+    if (k === ad) return v.join('=');
+  }
+  return null;
+}
+
+async function kilitKontrol(request, env, url) {
+  if (!env.SIFRE) {
+    return new Response('Site kilitli: Cloudflare ayarlarinda SIFRE tanimli degil.', {
+      status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
+
+  if (url.pathname === '/cikis') {
+    return new Response(null, {
+      status: 302,
+      headers: { Location: '/', 'Set-Cookie': CEREZ + '=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax' },
+    });
+  }
+
+  if (url.pathname === '/giris' && request.method === 'POST') {
+    const ip = request.headers.get('CF-Connecting-IP') || 'bilinmiyor';
+    const sayacAnahtari = 'giris-deneme:' + ip;
+    const deneme = Number(await env.DATA.get(sayacAnahtari)) || 0;
+    if (deneme >= MAKS_DENEME) {
+      return girisSayfasi('Çok fazla deneme yaptın. 15 dakika sonra tekrar dene.', 429);
+    }
+    const form = await request.formData();
+    const girilen = String(form.get('sifre') || '');
+    if (girilen === env.SIFRE) {
+      await env.DATA.delete(sayacAnahtari);
+      const hedef = String(form.get('hedef') || '/');
+      const guvenliHedef = hedef.startsWith('/') && !hedef.startsWith('//') ? hedef : '/';
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: guvenliHedef,
+          'Set-Cookie': CEREZ + '=' + (await jetonUret(env)) + '; Path=/; Max-Age=' + CEREZ_SURE + '; HttpOnly; Secure; SameSite=Lax',
+        },
+      });
+    }
+    await env.DATA.put(sayacAnahtari, String(deneme + 1), { expirationTtl: 900 });
+    return girisSayfasi('Şifre yanlış.', 401);
+  }
+
+  const jeton = cerezOku(request, CEREZ);
+  if (jeton && jeton === (await jetonUret(env))) return null; // giris yapilmis
+
+  if (url.pathname.startsWith('/api/')) return json({ error: 'Giris gerekli' }, 401);
+  return girisSayfasi('', 401, url.pathname + url.search);
+}
+
+function girisSayfasi(hata, durum, hedef = '/') {
+  const kacir = (t) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const html = `<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Giriş</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       font-family:system-ui,-apple-system,sans-serif;background:#f4f5f7;color:#222}
+  form{background:#fff;padding:32px 28px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.08);
+       width:min(320px,88vw);text-align:center}
+  h1{font-size:20px;margin:0 0 18px}
+  input{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:6px;text-align:center;
+        padding:12px;border:1px solid #ccc;border-radius:10px;margin-bottom:14px}
+  button{width:100%;padding:12px;font-size:16px;border:0;border-radius:10px;background:#2563eb;color:#fff;cursor:pointer}
+  .hata{color:#c0392b;font-size:14px;margin:0 0 12px}
+</style></head><body>
+<form method="POST" action="/giris">
+  <h1>🔒 Giriş</h1>
+  ${hata ? '<p class="hata">' + kacir(hata) + '</p>' : ''}
+  <input type="password" name="sifre" inputmode="numeric" autocomplete="current-password" placeholder="Şifre" autofocus required>
+  <input type="hidden" name="hedef" value="${kacir(hedef)}">
+  <button type="submit">Gir</button>
+</form></body></html>`;
+  return new Response(html, {
+    status: durum,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
